@@ -51,8 +51,8 @@ def health_check() -> dict:
     return {'status': 'ok', 'message': 'Web Crawler & Search Engine is running'}
 
 
-@app.get('/ready')
-def readiness_check() -> dict | JSONResponse:
+@app.get('/ready', response_model=None)
+def readiness_check() -> dict:
     """Check dependencies required to serve application traffic."""
     checks: dict[str, str] = {}
 
