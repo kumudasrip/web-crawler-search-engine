@@ -3,5 +3,6 @@ from .url import Url
 from .page import Page
 from .crawl_job import CrawlJob
 from .page_term import PageTerm
+from .crawl_job_url import CrawlJobUrl
 
-__all__ = ['Base', 'Url', 'Page', 'CrawlJob', 'PageTerm']
+__all__ = ['Base', 'Url', 'Page', 'CrawlJob', 'PageTerm', 'CrawlJobUrl']

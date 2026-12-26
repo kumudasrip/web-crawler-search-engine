@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, DateTime, Integer, JSON, String, Text, func
+from sqlalchemy import Boolean, Column, DateTime, Integer, JSON, String, Text, func
 from .base import Base
 
 
@@ -14,6 +14,10 @@ class CrawlJob(Base):
     max_depth = Column(Integer, nullable=False, default=2)
     max_pages = Column(Integer, nullable=False, default=100)
     status = Column(String(32), nullable=False, default='pending')
+    cancel_requested = Column(Boolean, nullable=False, default=False, server_default='false')
+    discovered_count = Column(Integer, nullable=False, default=0, server_default='0')
+    crawled_count = Column(Integer, nullable=False, default=0, server_default='0')
+    failed_count = Column(Integer, nullable=False, default=0, server_default='0')
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
