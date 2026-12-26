@@ -33,8 +33,9 @@ class CrawlerService:
         delay = request_delay_seconds
         if delay is None:
             delay = float(os.getenv('CRAWL_DELAY_SECONDS', '0.5'))
+        max_content_bytes = int(os.getenv('CRAWL_MAX_CONTENT_BYTES', '5000000'))
         self.crawler = Crawler(
-            fetcher=PageFetcher(),
+            fetcher=PageFetcher(max_content_bytes=max_content_bytes),
             parser=PageParser(),
             robots_manager=RobotsTxtManager(),
             max_depth=max_depth,

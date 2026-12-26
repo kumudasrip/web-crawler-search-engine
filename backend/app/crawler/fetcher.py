@@ -19,11 +19,19 @@ class FetchResult:
 
 
 class PageFetcher:
-    def __init__(self, timeout: int = 10, max_retries: int = 2, backoff_factor: float = 0.5, user_agent: str = 'web-crawler-search-engine'):
+    def __init__(
+        self,
+        timeout: int = 10,
+        max_retries: int = 2,
+        backoff_factor: float = 0.5,
+        user_agent: str = 'web-crawler-search-engine',
+        max_content_bytes: int = 5_000_000,
+    ):
         self.timeout = timeout
         self.max_retries = max_retries
         self.backoff_factor = backoff_factor
         self.user_agent = user_agent
+        self.max_content_bytes = max_content_bytes
         self.logger = logging.getLogger(__name__)
 
     def fetch(self, url: str) -> FetchResult:
@@ -40,6 +48,24 @@ class PageFetcher:
                 status_code = response.status_code
 
                 if response.ok:
+                    raw_content = getattr(response, 'content', None)
+                    if isinstance(raw_content, (bytes, bytearray)):
+                        content_size = len(raw_content)
+                    else:
+                        content_size = len(response.text.encode('utf-8'))
+
+                    if content_size > self.max_content_bytes:
+                        error_message = f'content exceeds {self.max_content_bytes} bytes'
+                        self.logger.warning('Fetch rejected %s: %s', normalized_url, error_message)
+                        return FetchResult(
+                            url=url,
+                            normalized_url=normalized_url,
+                            success=False,
+                            content=None,
+                            status_code=status_code,
+                            error_message=error_message,
+                        )
+
                     return FetchResult(
                         url=url,
                         normalized_url=normalized_url,

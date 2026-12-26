@@ -48,3 +48,18 @@ def test_fetcher_returns_error_after_max_retries(monkeypatch):
 
     assert result.success is False
     assert 'timeout' in result.error_message
+
+
+def test_fetcher_rejects_oversized_content(monkeypatch):
+    mock_response = Mock()
+    mock_response.ok = True
+    mock_response.status_code = 200
+    mock_response.content = b'123456'
+    mock_response.text = '123456'
+
+    monkeypatch.setattr(requests, 'get', lambda *args, **kwargs: mock_response)
+    fetcher = PageFetcher(max_content_bytes=5)
+    result = fetcher.fetch('http://example.com')
+
+    assert result.success is False
+    assert 'exceeds 5 bytes' in result.error_message
