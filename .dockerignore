@@ -1,0 +1,12 @@
+.git
+.github
+.codex
+.agents
+node_modules
+frontend/node_modules
+frontend/dist
+backend/__pycache__
+backend/**/*.pyc
+*.log
+.env
+!.env.example
