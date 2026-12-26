@@ -1,6 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, DateTime, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Column, DateTime, Integer, JSON, String, Text, func
 from .base import Base
 
 
@@ -9,7 +8,9 @@ class CrawlJob(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(Text, nullable=False)
-    seed_urls = Column(ARRAY(Text), nullable=False)
+    # JSON keeps the model portable for SQLite-based tests and maps to JSONB on
+    # PostgreSQL migrations when the production schema is introduced.
+    seed_urls = Column(JSON, nullable=False)
     max_depth = Column(Integer, nullable=False, default=2)
     max_pages = Column(Integer, nullable=False, default=100)
     status = Column(String(32), nullable=False, default='pending')

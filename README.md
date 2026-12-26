@@ -1,5 +1,17 @@
 # Web Crawler Search Engine
 
+> A FastAPI + React search engine that crawls permitted websites, stores page content, and ranks results with TF-IDF.
+
+Project status: **prototype recovery / M0 baseline**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
+
+Useful project documentation:
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [API reference](docs/API.md)
+- [Deployment plan](docs/DEPLOYMENT.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Security policy](SECURITY.md)
+
 A Python + React application implementing a web crawler, page store, search API, and frontend search UI. The repository contains working FastAPI endpoints, a crawler with URL normalization and robots.txt support, an in-memory inverted index, Redis/RQ worker helpers, and a React/Vite frontend.
 
 ## Features
@@ -173,27 +185,36 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
 
 ## Running Locally
 
-1. Install backend dependencies:
+1. Create a local environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   On Windows PowerShell, use `Copy-Item .env.example .env`.
+
+2. Install backend dependencies:
 
    ```bash
    pip install -r backend/requirements.txt
+   pip install -r backend/requirements-dev.txt
    pip install -r backend/requirements-redis.txt
    ```
 
-2. Configure environment variables:
+3. Configure environment variables if your local services differ from the defaults:
 
    - `DATABASE_URL` (default: `postgresql://crawler:crawlerpass@localhost:5432/crawler_db`)
    - `REDIS_URL` (default: `redis://localhost:6379/0`)
 
-3. Start PostgreSQL and Redis.
+4. Start PostgreSQL and Redis.
 
-4. Run the backend app from the repository root:
+5. Run the backend app from the repository root:
 
    ```bash
    uvicorn backend.app.main:app --reload
    ```
 
-5. Install frontend dependencies and run the UI:
+6. Install frontend dependencies and run the UI:
 
    ```bash
    cd frontend
@@ -201,4 +222,14 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
    npm run dev
    ```
 
-6. Open the frontend in the browser and use the search and analytics UI.
+   Vite reads `VITE_API_URL`; do not use the Create React App `REACT_APP_API_URL` name.
+
+7. Open the frontend in the browser and use the search and analytics UI.
+
+8. Run the backend tests:
+
+   ```bash
+   python -m pytest -q backend
+   ```
+
+The current setup creates tables at application import time. Alembic migrations and Docker Compose are planned for M1.
