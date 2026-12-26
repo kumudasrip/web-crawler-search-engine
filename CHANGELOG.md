@@ -13,7 +13,10 @@ All notable changes to this project will be documented here.
 
 ### Fixed
 
-- None yet. M0 implementation fixes are being delivered in focused commits.
+- Frontend now uses Vite's `VITE_API_URL` configuration.
+- Backend app import no longer requires a running PostgreSQL server.
+- SQLite API tests use a shared in-memory connection.
+- TF-IDF ranking now preserves zero-score matches and honors term frequency.
 
 ## [1.0.0] - 2026-12-26
 

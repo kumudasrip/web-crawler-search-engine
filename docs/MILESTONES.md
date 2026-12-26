@@ -4,7 +4,7 @@ This document is the delivery roadmap for the Web Crawler Search Engine. Each mi
 
 ## M0 — Repository recovery and baseline
 
-Status: **in progress / baseline completed in this change**
+Status: **completed**
 
 - Document the product, architecture, API, setup, and troubleshooting path.
 - Establish the active database model and identify migration work.
