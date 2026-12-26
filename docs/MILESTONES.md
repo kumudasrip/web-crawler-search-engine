@@ -33,10 +33,14 @@ Status: **completed**
 
 ## M2 — Reliable crawler
 
+Status: **completed**
+
 - Persist crawl jobs and discovered URLs accurately.
 - Add domain restrictions, rate limiting, content-size limits, and cancellation.
 - Track retries, failures, and crawl progress.
 - Add integration tests using a local fixture website.
+
+M2 keeps the crawl endpoint synchronous. Background execution through Redis/RQ is intentionally scheduled for M6.
 
 ## M3 — Search/indexing pipeline
 

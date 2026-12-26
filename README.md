@@ -249,3 +249,7 @@ For manual development without Docker, start PostgreSQL and Redis first, then co
    ```
 
 Database migrations are managed by Alembic. See [backend/migrations/README.md](backend/migrations/README.md) for migration commands.
+
+### Crawl behavior
+
+M2 adds reliable crawl tracking. A crawl persists discovered URLs and their statuses, defaults to the seed domains, respects `robots.txt`, applies `CRAWL_DELAY_SECONDS`, rejects responses over `CRAWL_MAX_CONTENT_BYTES`, records failures, and supports cancellation through the API. The crawl endpoint remains synchronous until M6.

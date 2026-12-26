@@ -1,5 +1,7 @@
 import pytest
 from unittest.mock import Mock
+from pathlib import Path
+from urllib.parse import urlparse
 
 from backend.app.crawler.crawler import Crawler
 from backend.app.crawler.fetcher import FetchResult
@@ -24,6 +26,23 @@ class DummyRobots(RobotsTxtManager):
 
     def can_fetch(self, url):
         return self.allowed
+
+
+class LocalFixtureFetcher:
+    def __init__(self):
+        self.root = Path(__file__).parent / 'fixtures' / 'site'
+
+    def fetch(self, url):
+        path = urlparse(url).path or '/index.html'
+        fixture_path = self.root / ('index.html' if path == '/' else path.lstrip('/'))
+        content = fixture_path.read_text(encoding='utf-8')
+        return FetchResult(
+            url=url,
+            normalized_url=url,
+            success=True,
+            content=content,
+            status_code=200,
+        )
 
 
 def test_crawler_extracts_page_data_and_links(monkeypatch):
@@ -177,3 +196,18 @@ def test_crawler_reports_failed_fetch_status():
     )
 
     assert ('failed', 'HTTP 503') in events
+
+
+def test_crawler_crawls_local_fixture_site():
+    crawler = Crawler(
+        fetcher=LocalFixtureFetcher(),
+        robots_manager=DummyRobots(),
+        max_depth=1,
+        max_pages=2,
+        allowed_domains={'fixture.test'},
+    )
+
+    pages = crawler.crawl(['https://fixture.test/'])
+
+    assert [page.title for page in pages] == ['Fixture Home', 'Fixture About']
+    assert all(page.fetch_success for page in pages)

@@ -60,11 +60,22 @@ Starts a crawl request with this JSON body:
 }
 ```
 
-Current behavior is synchronous. The endpoint returns after the crawl finishes. Moving this operation to Redis/RQ is milestone M6.
+The endpoint is currently synchronous and returns after the crawl finishes. Crawling defaults to the seed domains, respects robots.txt, applies a per-host delay, and rejects responses larger than `CRAWL_MAX_CONTENT_BYTES`. Background execution through Redis/RQ is milestone M6.
 
 ### `GET /api/crawl/status/{job_id}`
 
-Returns the stored crawl job status, seed URLs, configured page limit, and timestamps.
+Returns the stored crawl job status, seed URLs, configured page limit, timestamps, discovered URL count, crawled count, failed count, and cancellation state.
+
+### `POST /api/crawl/{job_id}/cancel`
+
+Requests cancellation of a pending or running crawl. The crawler checks this flag between URLs and completes the job with `cancelled` status.
+
+## Crawl safety configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CRAWL_DELAY_SECONDS` | `0.5` | Minimum delay between requests to the same host |
+| `CRAWL_MAX_CONTENT_BYTES` | `5000000` | Maximum accepted response body size |
 
 ## Analytics and worker metrics
 

@@ -23,6 +23,7 @@ All notable changes to this project will be documented here.
 - TF-IDF ranking now preserves zero-score matches and honors term frequency.
 - API CORS origins are configurable through `ALLOWED_ORIGINS`.
 - RQ worker startup is compatible with RQ 2.x.
+- M2 crawler reliability: persisted URL lifecycle records, progress counters, same-domain defaults, cancellation, rate limiting, response-size limits, and fixture-based integration coverage.
 
 ## [1.0.0] - 2026-12-26
 
