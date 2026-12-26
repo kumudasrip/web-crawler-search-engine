@@ -1,0 +1,81 @@
+# Project Milestones
+
+This document is the delivery roadmap for the Web Crawler Search Engine. Each milestone has a clear outcome and should leave the repository in a runnable state.
+
+## M0 — Repository recovery and baseline
+
+Status: **in progress / baseline completed in this change**
+
+- Document the product, architecture, API, setup, and troubleshooting path.
+- Establish the active database model and identify migration work.
+- Add environment-variable documentation.
+- Make dependency installation reproducible through pinned direct dependencies.
+- Fix the Vite API configuration.
+- Add a small CI quality gate.
+
+Exit criteria:
+
+- A new developer can understand the repository without prior context.
+- Backend and frontend commands are documented.
+- No secrets are required in the repository.
+- CI has an explicit backend test and frontend build path.
+
+## M1 — Reproducible local development
+
+- Add Docker Compose for PostgreSQL, Redis, backend, and frontend.
+- Add database migrations with Alembic.
+- Add a development seed command.
+- Add readiness checks and structured logging.
+
+## M2 — Reliable crawler
+
+- Persist crawl jobs and discovered URLs accurately.
+- Add domain restrictions, rate limiting, content-size limits, and cancellation.
+- Track retries, failures, and crawl progress.
+- Add integration tests using a local fixture website.
+
+## M3 — Search/indexing pipeline
+
+- Load the index once at startup instead of rebuilding it per request.
+- Update and remove terms when pages change.
+- Make indexing an explicit, observable pipeline.
+- Add search modes, highlighting, and ranking benchmarks.
+
+## M4 — Stable API
+
+- Version the API under `/api/v1`.
+- Add consistent error responses, request IDs, pagination metadata, and real analytics.
+- Add crawl cancellation, retry, and status endpoints.
+
+## M5 — Complete frontend
+
+- Add crawl creation and progress screens.
+- Add page details, search states, result highlighting, and analytics charts.
+- Add responsive and accessibility validation.
+
+## M6 — Background workers
+
+- Move crawling and indexing out of HTTP requests.
+- Make Redis/RQ jobs idempotent, retryable, and observable.
+- Add worker health checks and scheduled crawling only after normal jobs are stable.
+
+## M7 — Quality gates
+
+- Add linting, formatting, type checking, frontend tests, backend coverage, and CI enforcement.
+- Keep the main branch green.
+
+## M8 — Security and production readiness
+
+- Add authentication for crawl management.
+- Prevent SSRF and private-network crawling.
+- Restrict CORS, add rate limits, secrets handling, backups, monitoring, and security checks.
+
+## M9 — Deployment
+
+- Build production images.
+- Deploy frontend, API, worker, PostgreSQL, and Redis.
+- Document migrations, health checks, rollback, backups, and operational support.
+
+## Definition of done
+
+The project is complete when a user can start the system, create a safe crawl, monitor it, search indexed pages, inspect results, view accurate analytics, retry failures, and deploy the system using documented steps.
