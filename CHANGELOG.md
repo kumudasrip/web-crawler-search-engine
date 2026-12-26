@@ -22,6 +22,7 @@ All notable changes to this project will be documented here.
 - SQLite API tests use a shared in-memory connection.
 - TF-IDF ranking now preserves zero-score matches and honors term frequency.
 - API CORS origins are configurable through `ALLOWED_ORIGINS`.
+- RQ worker startup is compatible with RQ 2.x.
 
 ## [1.0.0] - 2026-12-26
 

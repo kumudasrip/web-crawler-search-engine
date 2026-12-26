@@ -29,7 +29,7 @@ Status: **completed**
 - Add a development seed command.
 - Add readiness checks and structured logging.
 
-Docker runtime smoke testing still requires Docker Desktop's Linux engine to be running on the host.
+ Docker runtime smoke testing passed with PostgreSQL, Redis, API, worker, and frontend containers.
 
 ## M2 — Reliable crawler
 
