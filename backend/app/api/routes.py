@@ -186,7 +186,8 @@ def crawler_metrics(db: Session = Depends(get_db)) -> dict:
     """Return crawler-related metrics: queue size, failed jobs, pages crawled, throughput."""
     try:
         from redis import Redis
-        from rq import Queue, FailedJobRegistry
+        from rq import Queue
+        from rq.registry import FailedJobRegistry
 
         redis_url = getattr(__import__('os'), 'environ').get('REDIS_URL', 'redis://localhost:6379/0')
         conn = Redis.from_url(redis_url)
@@ -219,7 +220,7 @@ def crawler_failed(db: Session = Depends(get_db)) -> dict:
     """List failed jobs from RQ failed job registry (IDs only)."""
     try:
         from redis import Redis
-        from rq import FailedJobRegistry
+        from rq.registry import FailedJobRegistry
 
         redis_url = getattr(__import__('os'), 'environ').get('REDIS_URL', 'redis://localhost:6379/0')
         conn = Redis.from_url(redis_url)
