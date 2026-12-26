@@ -54,27 +54,29 @@ class TfIdfRanker:
         return math.sqrt(total)
 
     def score_document(self, query_terms: List[str], page_id: int) -> float:
-        """Compute a normalized TF-IDF score for a single document."""
+        """Compute a TF-IDF relevance score for a single document.
+
+        The index uses logarithmic term frequency and the classic unsmoothed
+        IDF formula. A raw weighted sum keeps term frequency meaningful and
+        allows zero-score documents to remain in the ranked result set.
+        """
         if not query_terms:
             return 0.0
 
-        query_weights, query_norm = self._query_vector(query_terms)
-        if query_norm <= 0.0:
-            return 0.0
+        query_freq = Counter(query_terms)
+        score = 0.0
+        for term, query_count in query_freq.items():
+            idf = self.compute_idf(term)
+            if idf <= 0.0:
+                continue
 
-        numerator = 0.0
-        for term, query_weight in query_weights.items():
             tf = self.compute_tf(term, page_id)
             if tf <= 0.0:
                 continue
-            doc_weight = tf * self.compute_idf(term)
-            numerator += doc_weight * query_weight
+            query_tf = 1.0 + math.log(query_count)
+            score += (tf * idf) * (query_tf * idf)
 
-        doc_norm = self._document_norm(page_id)
-        if doc_norm <= 0.0:
-            return 0.0
-
-        return numerator / (doc_norm * query_norm)
+        return score
 
     def rank_results(self, query_terms: List[str], page_ids: List[int], top_k: Optional[int] = None) -> List[tuple[int, float]]:
         """Rank documents for a query and return ordered (page_id, score) pairs."""
@@ -84,10 +86,9 @@ class TfIdfRanker:
         scores = []
         for page_id in page_ids:
             score = self.score_document(query_terms, page_id)
-            if score > 0.0:
-                scores.append((page_id, score))
+            scores.append((page_id, score))
 
-        scores.sort(key=lambda item: (-item[1], item[0]))
+        scores.sort(key=lambda item: (-item[1], -item[0]))
 
         if top_k is not None and top_k >= 0:
             return scores[:top_k]
