@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project will be documented here.
+
+## [Unreleased]
+
+### Added
+
+- Repository recovery roadmap in `docs/MILESTONES.md`.
+- Architecture, API, deployment, and troubleshooting documentation.
+- `.env.example` with backend, Redis, frontend, and application settings.
+- MIT license and security reporting guidance.
+
+### Fixed
+
+- None yet. M0 implementation fixes are being delivered in focused commits.
+
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- FastAPI backend with crawler, page storage, search, analytics, and worker endpoints.
+- React/Vite frontend with search results and analytics pages.
+- URL normalization, robots.txt handling, inverted indexing, and TF-IDF ranking.
