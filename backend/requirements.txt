@@ -7,4 +7,5 @@ sqlalchemy==2.0.36
 redis==5.2.1
 pydantic==2.10.4
 python-dotenv==1.0.1
+alembic==1.14.1
 
