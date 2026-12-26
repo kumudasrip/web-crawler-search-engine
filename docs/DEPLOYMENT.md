@@ -38,4 +38,4 @@ Never commit real credentials. Use the hosting provider's secret manager.
 
 ## Current status
 
-There is no production deployment configuration yet. Docker Compose and migration support are milestone M1; production images, hosting configuration, and operational runbooks are milestone M9.
+Docker Compose and Alembic migration support are implemented in M1 for local development. Production images are now available, but hosting configuration, managed services, backups, monitoring, and operational runbooks remain milestone M9.

@@ -22,10 +22,14 @@ Exit criteria:
 
 ## M1 — Reproducible local development
 
+Status: **completed**
+
 - Add Docker Compose for PostgreSQL, Redis, backend, and frontend.
 - Add database migrations with Alembic.
 - Add a development seed command.
 - Add readiness checks and structured logging.
+
+Docker runtime smoke testing still requires Docker Desktop's Linux engine to be running on the host.
 
 ## M2 — Reliable crawler
 

@@ -7,6 +7,10 @@ All notable changes to this project will be documented here.
 ### Added
 
 - Repository recovery roadmap in `docs/MILESTONES.md`.
+- Docker Compose stack for PostgreSQL, Redis, API, worker, and frontend.
+- Alembic configuration and initial database migration.
+- Repeatable sample-data seed command.
+- `/ready` dependency readiness endpoint.
 - Architecture, API, deployment, and troubleshooting documentation.
 - `.env.example` with backend, Redis, frontend, and application settings.
 - MIT license and security reporting guidance.
@@ -17,6 +21,7 @@ All notable changes to this project will be documented here.
 - Backend app import no longer requires a running PostgreSQL server.
 - SQLite API tests use a shared in-memory connection.
 - TF-IDF ranking now preserves zero-score matches and honors term frequency.
+- API CORS origins are configurable through `ALLOWED_ORIGINS`.
 
 ## [1.0.0] - 2026-12-26
 
