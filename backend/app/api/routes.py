@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -121,6 +122,7 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
     Accepts seed URLs, crawl depth, and max pages.
     Returns job ID and status.
     """
+    job = None
     try:
         crawler_service = CrawlerService(
             db,
@@ -137,14 +139,16 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
             max_depth=body.max_depth,
             max_pages=body.max_pages,
             status='running',
+            started_at=datetime.now(timezone.utc),
         )
         db.add(job)
         db.commit()
 
         # Start crawling
-        pages = crawler_service.crawl_and_store(body.seed_urls)
+        pages = crawler_service.crawl_and_store(body.seed_urls, job=job)
 
-        job.status = 'completed'
+        job.status = 'cancelled' if job.cancel_requested else 'completed'
+        job.completed_at = datetime.now(timezone.utc)
         db.commit()
 
         return CrawlResponseBody(
@@ -153,8 +157,28 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
             message=f'Crawled {len(pages)} pages',
         )
     except Exception as exc:
+        if job is not None:
+            job.status = 'failed'
+            job.completed_at = datetime.now(timezone.utc)
+            db.commit()
         logger.exception('Crawl error: %s', exc)
         raise HTTPException(status_code=500, detail='Crawl failed') from exc
+
+
+@router.post('/crawl/{job_id}/cancel')
+def cancel_crawl(job_id: int, db: Session = Depends(get_db)) -> dict:
+    """Request cancellation of a running crawl."""
+    from backend.app.models.crawl_job import CrawlJob
+
+    job = db.query(CrawlJob).filter_by(id=job_id).one_or_none()
+    if not job:
+        raise HTTPException(status_code=404, detail='Crawl job not found')
+    if job.status not in {'pending', 'running'}:
+        raise HTTPException(status_code=409, detail=f'Crawl job is already {job.status}')
+
+    job.cancel_requested = True
+    db.commit()
+    return {'job_id': job.id, 'status': 'cancellation_requested'}
 
 
 # --- Redis / Worker endpoints -------------------------------------------------

@@ -48,8 +48,12 @@ class AnalyticsService:
             'job_id': job.id,
             'status': job.status,
             'seed_urls': job.seed_urls or [],
-            'pages_crawled': self.db.query(PageModel).count(),  # Simplified
+            'pages_crawled': job.crawled_count,
             'max_pages': job.max_pages,
             'started_at': job.started_at.isoformat() if job.started_at else None,
             'completed_at': job.completed_at.isoformat() if job.completed_at else None,
+            'discovered_count': job.discovered_count,
+            'crawled_count': job.crawled_count,
+            'failed_count': job.failed_count,
+            'cancel_requested': job.cancel_requested,
         }

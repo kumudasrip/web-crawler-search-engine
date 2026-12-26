@@ -113,6 +113,10 @@ class CrawlStatusResponse(BaseModel):
     max_pages: int
     started_at: Optional[str]
     completed_at: Optional[str]
+    discovered_count: int = 0
+    crawled_count: int = 0
+    failed_count: int = 0
+    cancel_requested: bool = False
 
     class Config:
         schema_extra = {
@@ -124,6 +128,10 @@ class CrawlStatusResponse(BaseModel):
                 "max_pages": 100,
                 "started_at": "2026-06-17T12:00:00Z",
                 "completed_at": None,
+                "discovered_count": 45,
+                "crawled_count": 40,
+                "failed_count": 5,
+                "cancel_requested": False,
             }
         }
 
