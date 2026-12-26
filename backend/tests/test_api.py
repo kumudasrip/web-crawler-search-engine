@@ -7,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 from backend.app.main import app
 from backend.app.core.database import get_db
 from backend.app.models.base import Base
+from backend.app.models.crawl_job import CrawlJob
 
 
 # Use in-memory SQLite for tests
@@ -94,6 +95,29 @@ def test_analytics():
 def test_get_crawl_status_not_found():
     response = client.get('/api/crawl/status/999')
     assert response.status_code == 404
+
+
+def test_cancel_crawl_job():
+    db = TestingSessionLocal()
+    job = CrawlJob(
+        name='cancel-test',
+        seed_urls=['https://example.com'],
+        max_depth=1,
+        max_pages=5,
+        status='running',
+    )
+    db.add(job)
+    db.commit()
+    job_id = job.id
+    db.close()
+
+    response = client.post(f'/api/crawl/{job_id}/cancel')
+    assert response.status_code == 200
+    assert response.json()['status'] == 'cancellation_requested'
+
+    status_response = client.get(f'/api/crawl/status/{job_id}')
+    assert status_response.status_code == 200
+    assert status_response.json()['cancel_requested'] is True
 
 
 def test_crawl_invalid_request():
