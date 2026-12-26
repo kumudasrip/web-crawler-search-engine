@@ -211,7 +211,7 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
 5. Run the backend app from the repository root:
 
    ```bash
-   uvicorn backend.app.main:app --reload
+   uvicorn backend.app.main:app --reload --env-file .env
    ```
 
 6. Install frontend dependencies and run the UI:
@@ -232,4 +232,4 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
    python -m pytest -q backend
    ```
 
-The current setup creates tables at application import time. Alembic migrations and Docker Compose are planned for M1.
+For the current legacy setup, use `CREATE_TABLES_ON_STARTUP=true` only when the database is available. Alembic migrations and Docker Compose are planned for M1.

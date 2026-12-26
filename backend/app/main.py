@@ -1,4 +1,5 @@
 import logging
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -10,8 +11,11 @@ from backend.app.models import Base
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Create all tables
-Base.metadata.create_all(bind=engine)
+# Table creation is opt-in for legacy local development. Production will use
+# migrations (M1), and tests must be able to import the app without requiring a
+# running PostgreSQL server.
+if os.getenv('CREATE_TABLES_ON_STARTUP', 'false').lower() == 'true':
+    Base.metadata.create_all(bind=engine)
 
 # Initialize FastAPI app
 app = FastAPI(
