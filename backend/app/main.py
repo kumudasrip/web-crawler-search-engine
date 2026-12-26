@@ -1,7 +1,9 @@
 import logging
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from backend.app.api.routes import router
 from backend.app.core import engine
@@ -24,10 +26,16 @@ app = FastAPI(
     version='1.0.0',
 )
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv('ALLOWED_ORIGINS', 'http://localhost:3000').split(',')
+    if origin.strip()
+]
+
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],
@@ -41,6 +49,37 @@ app.include_router(router)
 def health_check() -> dict:
     """Health check endpoint."""
     return {'status': 'ok', 'message': 'Web Crawler & Search Engine is running'}
+
+
+@app.get('/ready')
+def readiness_check() -> dict | JSONResponse:
+    """Check dependencies required to serve application traffic."""
+    checks: dict[str, str] = {}
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text('SELECT 1'))
+        checks['database'] = 'ok'
+    except Exception:
+        logger.exception('Database readiness check failed')
+        checks['database'] = 'failed'
+
+    try:
+        from backend.app.worker.queue import get_redis_conn
+
+        get_redis_conn().ping()
+        checks['redis'] = 'ok'
+    except Exception:
+        logger.exception('Redis readiness check failed')
+        checks['redis'] = 'failed'
+
+    if all(value == 'ok' for value in checks.values()):
+        return {'status': 'ready', 'checks': checks}
+
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={'status': 'not_ready', 'checks': checks},
+    )
 
 
 @app.get('/')
