@@ -7,7 +7,7 @@ interface SearchResultItemProps {
   onResultClick?: (pageId: number) => void;
 }
 
-const SearchResultItem: React.FC<SearchResultItemProps> = ({ result, onResultClick }) => {
+const SearchResultItem: React.FC<SearchResultItemProps> = ({ result }) => {
   return (
     <div className="mb-6 pb-6 border-b border-gray-200 last:border-b-0">
       <a
