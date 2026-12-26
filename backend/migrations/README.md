@@ -1,15 +1,27 @@
-# Migrations
+# Database migrations
 
-This directory is reserved for database migration scripts.
+Alembic is the source of truth for database changes. Migration files live in `backend/migrations/versions/`.
 
-## Recommended workflow
+## Apply migrations
 
-1. Use Alembic or another migration tool to generate versioned migration files.
-2. Keep the migration scripts under `backend/migrations/`.
-3. Apply migrations in development and production before starting the application.
+From the repository root, with `DATABASE_URL` configured:
 
-## Example commands
+```bash
+alembic upgrade head
+```
 
-- `alembic init backend/migrations`
-- `alembic revision --autogenerate -m "Create crawler tables"`
-- `alembic upgrade head`
+Check the current version:
+
+```bash
+alembic current
+```
+
+## Create a migration
+
+After changing the SQLAlchemy models:
+
+```bash
+alembic revision --autogenerate -m "describe the schema change"
+```
+
+Review generated migrations manually before committing them. Do not use `CREATE_TABLES_ON_STARTUP` as a replacement for migrations in production.

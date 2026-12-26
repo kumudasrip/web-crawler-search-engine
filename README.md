@@ -206,7 +206,23 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
    - `DATABASE_URL` (default: `postgresql://crawler:crawlerpass@localhost:5432/crawler_db`)
    - `REDIS_URL` (default: `redis://localhost:6379/0`)
 
-4. Start PostgreSQL and Redis.
+4. Start the full local stack with Docker Compose:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   This starts PostgreSQL, Redis, the API, the RQ worker, and the frontend. The API container applies Alembic migrations before starting.
+
+   To seed sample searchable pages in another terminal:
+
+   ```bash
+   docker compose exec api python -m backend.scripts.seed
+   ```
+
+   The application is available at `http://localhost:3000`, the API at `http://localhost:8000`, and API docs at `http://localhost:8000/docs`.
+
+For manual development without Docker, start PostgreSQL and Redis first, then continue below.
 
 5. Run the backend app from the repository root:
 
@@ -232,4 +248,4 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
    python -m pytest -q backend
    ```
 
-For the current legacy setup, use `CREATE_TABLES_ON_STARTUP=true` only when the database is available. Alembic migrations and Docker Compose are planned for M1.
+Database migrations are managed by Alembic. See [backend/migrations/README.md](backend/migrations/README.md) for migration commands.
