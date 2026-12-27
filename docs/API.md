@@ -33,14 +33,15 @@ Query parameters:
 | `q` | string | yes | Search query, 1–500 characters |
 | `limit` | integer | no | Results per page, 1–100; default 10 |
 | `offset` | integer | no | Number of results to skip; default 0 |
+| `mode` | `and` or `or` | no | Term matching mode; default `and` |
 
 Example:
 
 ```text
-GET /api/search?q=python&limit=10&offset=0
+GET /api/search?q=python%20crawler&mode=or&limit=10&offset=0
 ```
 
-The response contains the original query, total matching pages, pagination values, and ranked result items with a title, URL, snippet, page ID, and score.
+The response contains the original query, total matching pages, pagination values, and ranked result items with a title, URL, plain snippet, escaped highlighted snippet, page ID, and score.
 
 ### `GET /api/page/{page_id}`
 

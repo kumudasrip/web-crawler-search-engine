@@ -33,9 +33,9 @@ FastAPI API --------------------> analytics and search responses
 ## Current architectural constraints
 
 - The synchronous crawl endpoint still performs crawl work inside the request.
-- The in-memory index is currently rebuilt by the search service rather than managed as a long-lived application resource.
+- The in-memory index is loaded once per API process and updated incrementally as pages change.
 - Redis/RQ is present but not yet the default crawl execution path.
-- Database migrations are not yet implemented.
+- Database migrations are implemented with Alembic and should be used for schema changes.
 
 These are tracked in `docs/MILESTONES.md`; they are not hidden assumptions.
 

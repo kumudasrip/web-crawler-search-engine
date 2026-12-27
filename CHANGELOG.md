@@ -24,6 +24,7 @@ All notable changes to this project will be documented here.
 - API CORS origins are configurable through `ALLOWED_ORIGINS`.
 - RQ worker startup is compatible with RQ 2.x.
 - M2 crawler reliability: persisted URL lifecycle records, progress counters, same-domain defaults, cancellation, rate limiting, response-size limits, and fixture-based integration coverage.
+- M3 search/indexing: startup index loading, incremental page updates/removals, AND/OR search modes, safe highlighted snippets, and repeatable benchmark coverage.
 
 ## [1.0.0] - 2026-12-26
 

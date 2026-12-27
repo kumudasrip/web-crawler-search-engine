@@ -44,10 +44,14 @@ M2 keeps the crawl endpoint synchronous. Background execution through Redis/RQ i
 
 ## M3 — Search/indexing pipeline
 
+Status: **completed**
+
 - Load the index once at startup instead of rebuilding it per request.
 - Update and remove terms when pages change.
 - Make indexing an explicit, observable pipeline.
 - Add search modes, highlighting, and ranking benchmarks.
+
+The API defaults to AND matching and supports `mode=or`. Full background indexing remains part of M6.
 
 ## M4 — Stable API
 

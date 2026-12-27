@@ -253,3 +253,7 @@ Database migrations are managed by Alembic. See [backend/migrations/README.md](b
 ### Crawl behavior
 
 M2 adds reliable crawl tracking. A crawl persists discovered URLs and their statuses, defaults to the seed domains, respects `robots.txt`, applies `CRAWL_DELAY_SECONDS`, rejects responses over `CRAWL_MAX_CONTENT_BYTES`, records failures, and supports cancellation through the API. The crawl endpoint remains synchronous until M6.
+
+### Search and indexing behavior
+
+M3 loads the persisted index once when the API starts and updates it incrementally as crawled pages are created or changed. Search defaults to AND matching; use `mode=or` with the API for OR matching. Search results include safe highlighted snippets. Run `python -m backend.scripts.benchmark_index --documents 1000` for a repeatable local index/ranking benchmark.
