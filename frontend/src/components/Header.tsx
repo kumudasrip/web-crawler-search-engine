@@ -8,12 +8,15 @@ const Header: React.FC = () => {
         <Link to="/" className="text-2xl font-bold text-blue-600 hover:text-blue-800">
           🔍 SearchEngine
         </Link>
-        <nav className="flex gap-4">
+        <nav className="flex flex-wrap gap-4" aria-label="Primary navigation">
           <Link to="/" className="text-gray-600 hover:text-blue-600 transition-colors">
             Home
           </Link>
           <Link to="/analytics" className="text-gray-600 hover:text-blue-600 transition-colors">
             Analytics
+          </Link>
+          <Link to="/crawl" className="text-gray-600 hover:text-blue-600 transition-colors">
+            Crawl
           </Link>
         </nav>
       </div>
