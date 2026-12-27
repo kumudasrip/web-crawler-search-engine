@@ -53,6 +53,32 @@ def test_search_empty_query():
     assert response.status_code == 422  # Validation error
 
 
+def test_versioned_search_has_request_id_and_pagination_metadata():
+    response = client.get('/api/v1/search?q=nonexistent')
+    assert response.status_code == 200
+    assert response.headers.get('X-Request-ID')
+    data = response.json()
+    assert data['has_more'] is False
+    assert data['next_offset'] is None
+    assert data['total_pages'] == 0
+
+
+def test_validation_errors_use_consistent_envelope():
+    response = client.get('/api/v1/search?q=')
+    assert response.status_code == 422
+    assert response.headers.get('X-Request-ID')
+    data = response.json()
+    assert data['error']['code'] == 'validation_error'
+    assert data['error']['request_id'] == response.headers['X-Request-ID']
+
+
+def test_search_analytics_are_recorded():
+    client.get('/api/v1/search?q=analytics-check')
+    response = client.get('/api/v1/analytics')
+    assert response.status_code == 200
+    assert response.json()['search_queries'] >= 1
+
+
 def test_search_no_results():
     response = client.get('/api/search?q=nonexistent&limit=10&offset=0')
     assert response.status_code == 200
