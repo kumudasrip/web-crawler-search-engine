@@ -55,9 +55,13 @@ The API defaults to AND matching and supports `mode=or`. Full background indexin
 
 ## M4 — Stable API
 
+Status: **completed**
+
 - Version the API under `/api/v1`.
 - Add consistent error responses, request IDs, pagination metadata, and real analytics.
 - Add crawl cancellation, retry, and status endpoints.
+
+Legacy `/api/...` paths remain as compatibility aliases while new clients use `/api/v1/...`.
 
 ## M5 — Complete frontend
 

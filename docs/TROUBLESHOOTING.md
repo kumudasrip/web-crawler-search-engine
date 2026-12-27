@@ -42,7 +42,7 @@ Redis is only required for worker and queue endpoints. Confirm that `REDIS_URL` 
 Vite reads `VITE_API_URL`, not Create React App's `REACT_APP_API_URL`. Create `frontend/.env.local` with:
 
 ```text
-VITE_API_URL=http://localhost:8000/api
+VITE_API_URL=http://localhost:8000/api/v1
 ```
 
 Restart Vite after changing environment variables.

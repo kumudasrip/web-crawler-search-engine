@@ -7,7 +7,7 @@ The backend exposes interactive OpenAPI documentation at `/docs` while the API i
 Local development:
 
 ```text
-http://localhost:8000/api
+http://localhost:8000/api/v1
 ```
 
 The frontend receives the base URL from `VITE_API_URL`.
@@ -24,7 +24,7 @@ Returns application metadata and the main endpoint summary.
 
 ## Search
 
-### `GET /api/search`
+### `GET /api/v1/search`
 
 Query parameters:
 
@@ -38,18 +38,18 @@ Query parameters:
 Example:
 
 ```text
-GET /api/search?q=python%20crawler&mode=or&limit=10&offset=0
+GET /api/v1/search?q=python%20crawler&mode=or&limit=10&offset=0
 ```
 
 The response contains the original query, total matching pages, pagination values, and ranked result items with a title, URL, plain snippet, escaped highlighted snippet, page ID, and score.
 
-### `GET /api/page/{page_id}`
+### `GET /api/v1/page/{page_id}`
 
 Returns the complete stored page content and crawl metadata. Returns `404` when the page does not exist.
 
 ## Crawling
 
-### `POST /api/crawl`
+### `POST /api/v1/crawl`
 
 Starts a crawl request with this JSON body:
 
@@ -63,11 +63,11 @@ Starts a crawl request with this JSON body:
 
 The endpoint is currently synchronous and returns after the crawl finishes. Crawling defaults to the seed domains, respects robots.txt, applies a per-host delay, and rejects responses larger than `CRAWL_MAX_CONTENT_BYTES`. Background execution through Redis/RQ is milestone M6.
 
-### `GET /api/crawl/status/{job_id}`
+### `GET /api/v1/crawl/status/{job_id}`
 
 Returns the stored crawl job status, seed URLs, configured page limit, timestamps, discovered URL count, crawled count, failed count, and cancellation state.
 
-### `POST /api/crawl/{job_id}/cancel`
+### `POST /api/v1/crawl/{job_id}/cancel`
 
 Requests cancellation of a pending or running crawl. The crawler checks this flag between URLs and completes the job with `cancelled` status.
 
@@ -80,22 +80,37 @@ Requests cancellation of a pending or running crawl. The crawler checks this fla
 
 ## Analytics and worker metrics
 
-### `GET /api/analytics`
+### `GET /api/v1/analytics`
 
-Returns page, URL, failed-page, search-query, and index-size metrics. Some metrics are currently placeholders and are tracked for completion in M4.
+Returns page, URL, failed-page, persisted search-query, and distinct-index-term metrics.
 
-### `GET /api/crawler/metrics`
+### `GET /api/v1/crawler/metrics`
 
 Returns Redis queue size, failed worker count, pages crawled, and popular queries when Redis is available.
 
-### `GET /api/crawler/failed`
+### `GET /api/v1/crawler/failed`
 
 Lists failed Redis/RQ job IDs.
 
-## Error handling
+## Request IDs and error handling
+
+Every response includes an `X-Request-ID` header. Clients may provide their own request ID; otherwise the API generates one.
+
+Errors use this envelope:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Request validation failed",
+    "details": [],
+    "request_id": "..."
+  }
+}
+```
 
 - `422`: request validation failed
 - `404`: requested page or crawl job does not exist
 - `500`: the server could not complete the operation
 
-The API will receive versioning and a consistent error envelope in milestone M4.
+The original `/api/...` paths remain available as a compatibility alias; new clients should use `/api/v1/...`.

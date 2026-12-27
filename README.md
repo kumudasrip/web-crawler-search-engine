@@ -105,15 +105,15 @@ The backend uses SQLAlchemy for database access, BeautifulSoup for HTML parsing,
 ### Frontend
 
 - `frontend/src/App.tsx` defines routes for home, search, and analytics.
-- `SearchResultsPage` calls `/api/search` and renders paginated results.
-- `AnalyticsDashboard` calls `/api/analytics` and `/api/crawler/metrics` for dashboard metrics.
+- `SearchResultsPage` calls `/api/v1/search` and renders paginated results.
+- `AnalyticsDashboard` calls `/api/v1/analytics` and `/api/v1/crawler/metrics` for dashboard metrics.
 - The UI supports search input, result listing, and basic analytics display.
 
 ### Analytics
 
 - `AnalyticsService.get_analytics()` returns counts for crawled pages, unique URLs, pending URLs, and failed URLs.
-- `search_queries` and `index_size` are currently placeholders set to `0`.
-- `CrawlerService` does not currently update detailed analytics counters or search event logs.
+- `search_queries` is backed by persisted search events and `index_size` counts distinct persisted terms.
+- Search events include result counts and latency for analytics.
 
 ### Redis Workers
 
@@ -121,20 +121,20 @@ The backend uses SQLAlchemy for database access, BeautifulSoup for HTML parsing,
 - `backend/app/worker/tasks.py` defines `crawl_job()` for worker execution.
 - `backend/app/worker/start_worker.py` can launch an RQ worker for the `crawler` queue.
 - `backend/app/worker/scheduler.py` contains a recurring enqueue helper, but it is not wired into a running scheduler process by default.
-- The API provides `/api/crawler/enqueue`, `/api/crawler/metrics`, and `/api/crawler/failed` endpoints.
+- The API provides versioned `/api/v1/crawler/enqueue`, `/api/v1/crawler/metrics`, and `/api/v1/crawler/failed` endpoints.
 
 ## API Endpoints
 
 - `GET /health` — health check.
 - `GET /` — root info with endpoint summary.
-- `GET /api/search?q={query}&limit={n}&offset={n}` — search pages.
-- `GET /api/page/{page_id}` — fetch full page content by ID.
-- `GET /api/analytics` — crawl and search analytics overview.
-- `GET /api/crawl/status/{job_id}` — status for a crawl job.
-- `POST /api/crawl` — start a crawl job with `seed_urls`, `max_depth`, and `max_pages`.
-- `POST /api/crawler/enqueue` — enqueue seed URLs into Redis/RQ.
-- `GET /api/crawler/metrics` — fetch queue and crawler metrics.
-- `GET /api/crawler/failed` — list failed RQ job IDs.
+- `GET /api/v1/search?q={query}&limit={n}&offset={n}` — search pages.
+- `GET /api/v1/page/{page_id}` — fetch full page content by ID.
+- `GET /api/v1/analytics` — crawl and search analytics overview.
+- `GET /api/v1/crawl/status/{job_id}` — status for a crawl job.
+- `POST /api/v1/crawl` — start a crawl job with `seed_urls`, `max_depth`, and `max_pages`.
+- `POST /api/v1/crawler/enqueue` — enqueue seed URLs into Redis/RQ.
+- `GET /api/v1/crawler/metrics` — fetch queue and crawler metrics.
+- `GET /api/v1/crawler/failed` — list failed RQ job IDs.
 
 ## Database Schema
 
@@ -153,7 +153,7 @@ Implemented models:
   - `id`, `name`, `seed_urls`, `max_depth`, `max_pages`, `status`, timestamps.
   - stores crawl job metadata.
 
-The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the active Python models use a simpler schema and do not implement every field from the SQL document.
+The `docs/POSTGRES_SCHEMA.sql` file is the canonical schema reference for the active Python models.
 
 ## Algorithms Used
 
@@ -167,11 +167,8 @@ The `docs/POSTGRES_SCHEMA.sql` file contains a broader schema design, but the ac
 
 ## Current Limitations
 
-- Analytics endpoints return placeholder values for `search_queries` and `index_size`.
 - `backend/app/worker/scheduler.py` is a scheduler helper but not integrated as a running scheduled process.
-- Search currently performs an AND-style match, and full phrase/OR query support is not implemented.
-- The documented SQL schema in `docs/POSTGRES_SCHEMA.sql` includes fields not present in the current SQLAlchemy models.
-- There is no persisted search query event tracking or click analytics in the backend.
+- Phrase and boolean query operators are not implemented yet.
 
 ## Future Improvements
 
