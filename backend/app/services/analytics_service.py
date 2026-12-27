@@ -1,11 +1,14 @@
 import logging
 from typing import List, Optional
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app.models.crawl_job import CrawlJob
 from backend.app.models.page import Page as PageModel
 from backend.app.models.url import Url as UrlModel
+from backend.app.models.page_term import PageTerm
+from backend.app.models.search_analytics import SearchAnalytics
 
 
 class AnalyticsService:
@@ -22,12 +25,8 @@ class AnalyticsService:
         pending_urls = self.db.query(UrlModel).filter_by(status='pending').count()
         failed_urls = self.db.query(PageModel).filter_by(status='failed').count()
 
-        # TODO: Track search queries in a separate table
-        search_queries = 0
-
-        # Index size (unique terms)
-        # TODO: Implement when term index is available
-        index_size = 0
+        search_queries = self.db.query(SearchAnalytics).count()
+        index_size = self.db.query(PageTerm.term).distinct().count()
 
         return {
             'pages_crawled': pages_crawled,
@@ -37,6 +36,27 @@ class AnalyticsService:
             'search_queries': search_queries,
             'index_size': index_size,
         }
+
+    def record_search(self, query: str, result_count: int, latency_ms: int) -> None:
+        """Persist one search event for analytics and observability."""
+        self.db.add(
+            SearchAnalytics(
+                query=query,
+                result_count=result_count,
+                latency_ms=max(0, latency_ms),
+            )
+        )
+        self.db.commit()
+
+    def get_popular_queries(self, limit: int = 5) -> List[dict]:
+        rows = (
+            self.db.query(SearchAnalytics.query, func.count(SearchAnalytics.id).label('count'))
+            .group_by(SearchAnalytics.query)
+            .order_by(func.count(SearchAnalytics.id).desc(), SearchAnalytics.query.asc())
+            .limit(limit)
+            .all()
+        )
+        return [{'query': query, 'count': count} for query, count in rows]
 
     def get_crawl_job_status(self, job_id: int) -> Optional[dict]:
         """Get status of a specific crawl job."""

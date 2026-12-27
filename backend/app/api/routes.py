@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timezone
+from time import perf_counter
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -38,10 +39,16 @@ def search(
 
     Returns ranked results with snippets.
     """
+    started_at = perf_counter()
     try:
         indexer_service = IndexerService(db)
         search_service = SearchService(db, indexer_service)
         results, total = search_service.search(q, limit, offset, mode=mode)
+        AnalyticsService(db).record_search(
+            q,
+            total,
+            int((perf_counter() - started_at) * 1000),
+        )
 
         return SearchResponse(
             query=q,
