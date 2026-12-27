@@ -19,6 +19,8 @@ export interface SearchResponse {
   total_pages: number;
 }
 
+export type SearchMode = 'and' | 'or';
+
 export interface PageContent {
   page_id: number;
   title: string;
@@ -59,6 +61,10 @@ export interface CrawlStatus {
   max_pages: number;
   started_at: string | null;
   completed_at: string | null;
+  discovered_count: number;
+  crawled_count: number;
+  failed_count: number;
+  cancel_requested: boolean;
 }
 
 export interface CrawlRequest {
@@ -71,4 +77,9 @@ export interface CrawlResponse {
   job_id: number;
   status: string;
   message: string;
+}
+
+export interface CancelCrawlResponse {
+  job_id: number;
+  status: string;
 }

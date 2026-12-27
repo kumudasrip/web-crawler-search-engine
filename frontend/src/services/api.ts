@@ -1,13 +1,14 @@
-import { SearchResponse, PageContent, Analytics, CrawlStatus, CrawlRequest, CrawlResponse, CrawlerMetrics } from '../types';
+import { SearchResponse, PageContent, Analytics, CrawlStatus, CrawlRequest, CrawlResponse, CrawlerMetrics, CancelCrawlResponse, SearchMode } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
 class ApiService {
-  async search(query: string, limit: number = 10, offset: number = 0): Promise<SearchResponse> {
+  async search(query: string, limit: number = 10, offset: number = 0, mode: SearchMode = 'and'): Promise<SearchResponse> {
     const params = new URLSearchParams({
       q: query,
       limit: limit.toString(),
       offset: offset.toString(),
+      mode,
     });
 
     const response = await fetch(`${API_BASE_URL}/search?${params}`, {
@@ -86,6 +87,28 @@ class ApiService {
     }
 
     return response.json();
+  }
+
+  async cancelCrawl(jobId: number): Promise<CancelCrawlResponse> {
+    const response = await fetch(`${API_BASE_URL}/crawl/${jobId}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (!response.ok) {
+      throw new Error(await this.getErrorMessage(response, 'Failed to cancel crawl'));
+    }
+
+    return response.json();
+  }
+
+  private async getErrorMessage(response: Response, fallback: string): Promise<string> {
+    try {
+      const body = await response.json();
+      return body.error?.message || fallback;
+    } catch {
+      return fallback;
+    }
   }
 }
 
