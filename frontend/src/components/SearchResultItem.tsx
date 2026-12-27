@@ -23,7 +23,10 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ result }) => {
           {result.title || 'Untitled'}
         </a>
       </h3>
-      <p className="text-gray-600 text-sm mt-2 leading-relaxed">{result.snippet}</p>
+      <p
+        className="text-gray-600 text-sm mt-2 leading-relaxed"
+        dangerouslySetInnerHTML={{ __html: result.highlighted_snippet || result.snippet }}
+      />
       <div className="text-xs text-gray-500 mt-2">Relevance: {(result.score * 100).toFixed(1)}%</div>
     </div>
   );

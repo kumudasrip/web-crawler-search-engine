@@ -4,6 +4,7 @@ export interface SearchResult {
   title: string;
   url: string;
   snippet: string;
+  highlighted_snippet?: string;
   score: number;
 }
 
