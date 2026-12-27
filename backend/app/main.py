@@ -6,7 +6,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from backend.app.api.routes import router
-from backend.app.core import engine
+from backend.app.core import engine, SessionLocal
+from backend.app.indexer import IndexerService
 from backend.app.models import Base
 
 # Initialize logger
@@ -43,6 +44,18 @@ app.add_middleware(
 
 # Include routes
 app.include_router(router)
+
+
+@app.on_event('startup')
+def load_search_index() -> None:
+    """Load persisted terms once before serving search traffic."""
+    db = SessionLocal()
+    try:
+        IndexerService(db).rebuild_index_from_db()
+    except Exception:
+        logger.exception('Initial search index load failed')
+    finally:
+        db.close()
 
 
 @app.get('/health')

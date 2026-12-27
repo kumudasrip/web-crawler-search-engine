@@ -13,6 +13,7 @@ from backend.app.crawler.crawler import Crawler
 from backend.app.crawler.fetcher import PageFetcher
 from backend.app.crawler.parser import PageParser
 from backend.app.crawler.robots import RobotsTxtManager
+from backend.app.indexer import IndexerService
 from backend.app.models.page import Page as PageModel
 from backend.app.models.url import Url as UrlModel
 from backend.app.models.crawl_job import CrawlJob
@@ -56,6 +57,7 @@ class CrawlerService:
             ),
         )
         stored_pages = []
+        indexer_service = IndexerService(self.db)
 
         for page in pages:
             if not page.normalized_url:
@@ -74,6 +76,12 @@ class CrawlerService:
 
             page_model = self._create_or_update_page(page, url_model.id, url_hash)
             if page_model:
+                self.db.flush()
+                indexer_service.index_page(
+                    page_model.id,
+                    page_model.title or '',
+                    page_model.content or '',
+                )
                 stored_pages.append(page_model)
 
         self.db.commit()
