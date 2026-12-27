@@ -23,6 +23,9 @@ class InvertedIndex:
             page_id: ID of the page.
             terms: List of terms to index.
         """
+        if page_id in self.document_ids():
+            self.remove_document(page_id)
+
         term_freq: Dict[str, int] = defaultdict(int)
         for term in terms:
             term_freq[term] += 1
@@ -32,15 +35,25 @@ class InvertedIndex:
 
         self.doc_count += 1
 
+    def document_ids(self) -> Set[int]:
+        """Return all document IDs currently held by the index."""
+        document_ids: Set[int] = set()
+        for documents in self.index.values():
+            document_ids.update(documents.keys())
+        return document_ids
+
     def remove_document(self, page_id: int) -> None:
         """Remove a document from the index."""
+        removed = False
         for term in list(self.index.keys()):
             if page_id in self.index[term]:
                 del self.index[term][page_id]
+                removed = True
             if not self.index[term]:
                 del self.index[term]
 
-        self.doc_count = max(0, self.doc_count - 1)
+        if removed:
+            self.doc_count = max(0, self.doc_count - 1)
 
     def search(self, terms: List[str]) -> Set[int]:
         """
