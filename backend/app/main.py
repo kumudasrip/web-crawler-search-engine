@@ -1,8 +1,12 @@
 import logging
 import os
-from fastapi import FastAPI, status
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 
 from backend.app.api.routes import router
@@ -40,10 +44,78 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],
+    expose_headers=['X-Request-ID'],
 )
 
 # Include routes
-app.include_router(router)
+app.include_router(router, prefix='/api/v1')
+# Keep the original paths working while clients migrate to the versioned API.
+app.include_router(router, prefix='/api', include_in_schema=False)
+
+
+@app.middleware('http')
+async def request_id_middleware(request: Request, call_next) -> Response:
+    request_id = request.headers.get('X-Request-ID') or str(uuid4())
+    request.state.request_id = request_id
+    response = await call_next(request)
+    response.headers['X-Request-ID'] = request_id
+    return response
+
+
+def _request_id(request: Request) -> str:
+    return getattr(request.state, 'request_id', 'unknown')
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    detail = exc.detail if isinstance(exc.detail, str) else 'Request failed'
+    details = None if isinstance(exc.detail, str) else jsonable_encoder(exc.detail)
+    return JSONResponse(
+        status_code=exc.status_code,
+        headers={'X-Request-ID': _request_id(request)},
+        content={
+            'error': {
+                'code': f'http_{exc.status_code}',
+                'message': detail,
+                'details': details,
+                'request_id': _request_id(request),
+            }
+        },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    request_id = _request_id(request)
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        headers={'X-Request-ID': request_id},
+        content={
+            'error': {
+                'code': 'validation_error',
+                'message': 'Request validation failed',
+                'details': jsonable_encoder(exc.errors()),
+                'request_id': request_id,
+            }
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception('Unhandled request error: %s', exc)
+    request_id = _request_id(request)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        headers={'X-Request-ID': request_id},
+        content={
+            'error': {
+                'code': 'internal_error',
+                'message': 'Internal server error',
+                'request_id': request_id,
+            }
+        },
+    )
 
 
 @app.on_event('startup')
@@ -103,10 +175,10 @@ def root() -> dict:
         'version': '1.0.0',
         'docs': '/docs',
         'endpoints': [
-            'GET /search',
-            'GET /page/{id}',
-            'GET /analytics',
-            'GET /crawl/status/{job_id}',
-            'POST /crawl',
+            'GET /api/v1/search',
+            'GET /api/v1/page/{id}',
+            'GET /api/v1/analytics',
+            'GET /api/v1/crawl/status/{job_id}',
+            'POST /api/v1/crawl',
         ],
     }

@@ -17,7 +17,7 @@ from backend.app.core import get_db
 from backend.app.indexer import IndexerService
 from backend.app.services import SearchService, AnalyticsService, CrawlerService
 
-router = APIRouter(prefix='/api', tags=['search'])
+router = APIRouter(tags=['search'])
 logger = logging.getLogger(__name__)
 
 
