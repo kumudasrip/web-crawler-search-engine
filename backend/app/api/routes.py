@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timezone
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,7 @@ def search(
     q: str = Query(..., min_length=1, max_length=500, description='Search query'),
     limit: int = Query(10, ge=1, le=100, description='Max results'),
     offset: int = Query(0, ge=0, description='Pagination offset'),
+    mode: Literal['and', 'or'] = Query('and', description='Term matching mode'),
     db: Session = Depends(get_db),
 ) -> dict:
     """
@@ -39,7 +41,7 @@ def search(
     try:
         indexer_service = IndexerService(db)
         search_service = SearchService(db, indexer_service)
-        results, total = search_service.search(q, limit, offset)
+        results, total = search_service.search(q, limit, offset, mode=mode)
 
         return SearchResponse(
             query=q,

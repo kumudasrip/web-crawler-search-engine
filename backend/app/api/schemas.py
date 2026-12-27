@@ -23,6 +23,7 @@ class SearchResultItem(BaseModel):
     url: Optional[str]
     snippet: str
     score: float
+    highlighted_snippet: Optional[str] = None
 
     class Config:
         schema_extra = {

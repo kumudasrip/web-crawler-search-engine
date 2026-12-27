@@ -1,4 +1,6 @@
 import logging
+import html
+import re
 from typing import List, Optional
 
 from sqlalchemy.orm import Session
@@ -14,11 +16,17 @@ class SearchService:
     def __init__(self, db: Session, indexer_service: IndexerService) -> None:
         self.db = db
         self.indexer_service = indexer_service
-        self.indexer_service.rebuild_index_from_db()
+        self.indexer_service.ensure_loaded()
         self.ranker = TfIdfRanker(indexer_service.get_index())
         self.logger = logging.getLogger(__name__)
 
-    def search(self, query: str, limit: int = 10, offset: int = 0) -> tuple[List[dict], int]:
+    def search(
+        self,
+        query: str,
+        limit: int = 10,
+        offset: int = 0,
+        mode: str = 'and',
+    ) -> tuple[List[dict], int]:
         """
         Execute a search query.
 
@@ -38,7 +46,7 @@ class SearchService:
             return [], 0
 
         # Find pages with query terms
-        page_ids = self.indexer_service.search(query_terms)
+        page_ids = self.indexer_service.search(query_terms, mode=mode)
         total = len(page_ids)
 
         if not page_ids:
@@ -58,12 +66,14 @@ class SearchService:
                 continue
 
             snippet = self._generate_snippet(page.content, query_terms)
+            highlighted_snippet = self._highlight_snippet(snippet, query_terms)
             results.append(
                 {
                     'page_id': page.id,
                     'title': page.title or 'Untitled',
                     'url': page.url.url if page.url else 'N/A',
                     'snippet': snippet,
+                    'highlighted_snippet': highlighted_snippet,
                     'score': round(score, 4),
                 }
             )
@@ -102,3 +112,16 @@ class SearchService:
             snippet += '...'
 
         return snippet
+
+    def _highlight_snippet(self, snippet: str, query_terms: List[str]) -> str:
+        """Return escaped snippet HTML with matching terms wrapped in mark tags."""
+        highlighted = html.escape(snippet)
+        for term in query_terms:
+            escaped_term = html.escape(term)
+            highlighted = re.sub(
+                re.escape(escaped_term),
+                lambda match: f'<mark>{match.group(0)}</mark>',
+                highlighted,
+                flags=re.IGNORECASE,
+            )
+        return highlighted
