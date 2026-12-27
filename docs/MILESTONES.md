@@ -65,9 +65,20 @@ Legacy `/api/...` paths remain as compatibility aliases while new clients use `/
 
 ## M5 — Complete frontend
 
+Status: **completed**
+
 - Add crawl creation and progress screens.
 - Add page details, search states, result highlighting, and analytics charts.
 - Add responsive and accessibility validation.
+
+The frontend now exposes `/crawl` for starting a crawl and monitoring its progress,
+`/page/:pageId` for inspecting stored page content, and search controls for AND/OR
+matching. Loading, empty, error, cancellation, pagination, and accessible status
+states are covered in the UI. Analytics includes metric cards, a visual metric
+overview, and popular-search data when available.
+
+M5 intentionally keeps crawl execution synchronous at the API boundary. Moving
+long-running crawl and indexing work to Redis/RQ is the next milestone.
 
 ## M6 — Background workers
 

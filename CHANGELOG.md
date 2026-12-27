@@ -26,6 +26,7 @@ All notable changes to this project will be documented here.
 - M2 crawler reliability: persisted URL lifecycle records, progress counters, same-domain defaults, cancellation, rate limiting, response-size limits, and fixture-based integration coverage.
 - M3 search/indexing: startup index loading, incremental page updates/removals, AND/OR search modes, safe highlighted snippets, and repeatable benchmark coverage.
 - M4 stable API: `/api/v1` versioning, request IDs, consistent error envelopes, pagination metadata, persisted search analytics, and popular-query metrics.
+- M5 frontend workflow: crawl creation and progress/cancellation UI, page detail views, AND/OR search mode selection, accessible loading and empty states, and analytics visualizations.
 
 ## [1.0.0] - 2026-12-26
 

@@ -2,7 +2,7 @@
 
 > A FastAPI + React search engine that crawls permitted websites, stores page content, and ranks results with TF-IDF.
 
-Project status: **M0 completed; M1 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
+Project status: **M5 completed; M6 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
 
 Useful project documentation:
 
@@ -21,7 +21,7 @@ A Python + React application implementing a web crawler, page store, search API,
 - URL normalization and deduplication using normalized URLs and SHA-256 hashes.
 - PostgreSQL persistence using SQLAlchemy for pages, URLs, crawl jobs, and page terms.
 - In-memory inverted index and term persistence via `IndexerService`.
-- React frontend with search results, pagination, analytics dashboard, and navigation.
+- React frontend with crawl creation/progress, page details, search results, pagination, analytics charts, and navigation.
 - Redis/RQ worker support with task enqueuing and a worker start script.
 - Basic analytics endpoint reporting crawled pages, unique URLs, pending URLs, and failed URLs.
 
@@ -104,10 +104,12 @@ The backend uses SQLAlchemy for database access, BeautifulSoup for HTML parsing,
 
 ### Frontend
 
-- `frontend/src/App.tsx` defines routes for home, search, and analytics.
+- `frontend/src/App.tsx` defines routes for home, search, crawl, page details, and analytics.
 - `SearchResultsPage` calls `/api/v1/search` and renders paginated results.
-- `AnalyticsDashboard` calls `/api/v1/analytics` and `/api/v1/crawler/metrics` for dashboard metrics.
-- The UI supports search input, result listing, and basic analytics display.
+- `CrawlPage` starts a crawl and `CrawlStatusPanel` polls progress and supports cancellation.
+- `PageDetailsPage` displays the full stored page returned by `/api/v1/page/{page_id}`.
+- `AnalyticsDashboard` calls `/api/v1/analytics` and `/api/v1/crawler/metrics` for metric cards, a bar-style overview, and popular searches.
+- Search supports AND/OR modes, pagination, loading and empty states, accessible status messages, and highlighted result snippets.
 
 ### Analytics
 
@@ -128,6 +130,7 @@ The backend uses SQLAlchemy for database access, BeautifulSoup for HTML parsing,
 - `GET /health` — health check.
 - `GET /` — root info with endpoint summary.
 - `GET /api/v1/search?q={query}&limit={n}&offset={n}` — search pages.
+- `GET /api/v1/search?q={query}&mode={and|or}&limit={n}&offset={n}` — search pages with selectable matching mode.
 - `GET /api/v1/page/{page_id}` — fetch full page content by ID.
 - `GET /api/v1/analytics` — crawl and search analytics overview.
 - `GET /api/v1/crawl/status/{job_id}` — status for a crawl job.
@@ -169,16 +172,15 @@ The `docs/POSTGRES_SCHEMA.sql` file is the canonical schema reference for the ac
 
 - `backend/app/worker/scheduler.py` is a scheduler helper but not integrated as a running scheduled process.
 - Phrase and boolean query operators are not implemented yet.
+- Crawl requests still execute synchronously; background crawl and indexing are planned for M6.
+- Authentication, SSRF/private-network protections, and production monitoring are planned for M8.
 
 ## Future Improvements
 
 - Implement positional inverted indexes for phrase search.
-- Support OR queries, wildcard queries, and boolean search operators.
-- Persist search query history and click analytics.
 - Integrate the Redis scheduler for periodic crawling.
-- Expand analytics with index size, search latency, and query popularity metrics.
 - Add PageRank-based ranking alongside TF-IDF.
-- Containerize the application using Docker Compose.
+- Add production deployment, rollback, backups, and operational monitoring.
 
 ## Running Locally
 
@@ -237,7 +239,7 @@ For manual development without Docker, start PostgreSQL and Redis first, then co
 
    Vite reads `VITE_API_URL`; do not use the Create React App `REACT_APP_API_URL` name.
 
-7. Open the frontend in the browser and use the search and analytics UI.
+7. Open the frontend in the browser. Use `/crawl` to create a crawl, select a result to inspect `/page/{page_id}`, and open `/analytics` for metrics.
 
 8. Run the backend tests:
 
@@ -254,3 +256,11 @@ M2 adds reliable crawl tracking. A crawl persists discovered URLs and their stat
 ### Search and indexing behavior
 
 M3 loads the persisted index once when the API starts and updates it incrementally as crawled pages are created or changed. Search defaults to AND matching; use `mode=or` with the API for OR matching. Search results include safe highlighted snippets. Run `python -m backend.scripts.benchmark_index --documents 1000` for a repeatable local index/ranking benchmark.
+
+### Frontend workflow
+
+M5 adds a complete browser workflow around the stable API: create a crawl from the
+Crawl page, monitor discovered/crawled/failed counts, cancel an active crawl, open
+full page details from a search result, switch between AND and OR matching, and
+review analytics cards and visual summaries. The API still completes crawls inside
+the request until M6 moves that work to background workers.

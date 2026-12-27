@@ -114,3 +114,18 @@ Errors use this envelope:
 - `500`: the server could not complete the operation
 
 The original `/api/...` paths remain available as a compatibility alias; new clients should use `/api/v1/...`.
+
+## Frontend routes
+
+The React client uses these routes for the M5 browser workflow:
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Search landing page |
+| `/search?q=...&mode=and\|or` | Search results with pagination and matching mode |
+| `/crawl` | Create a crawl and monitor its progress or cancel it |
+| `/page/{page_id}` | Inspect the complete stored page content and metadata |
+| `/analytics` | Review crawl, search, queue, and popular-query metrics |
+
+These are client-side routes served by the frontend; their data comes from the
+versioned API endpoints described above.
