@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { SearchResult } from '../types';
 import { sanitizeUrl } from '../utils/formatting';
 
@@ -19,9 +20,9 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ result }) => {
         {sanitizeUrl(result.url)}
       </a>
       <h3 className="text-xl font-bold text-blue-600 hover:text-blue-800 cursor-pointer mt-1">
-        <a href={result.url} target="_blank" rel="noopener noreferrer">
+        <Link to={`/page/${result.page_id}`}>
           {result.title || 'Untitled'}
-        </a>
+        </Link>
       </h3>
       <p
         className="text-gray-600 text-sm mt-2 leading-relaxed"

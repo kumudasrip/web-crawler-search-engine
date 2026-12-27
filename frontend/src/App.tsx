@@ -4,6 +4,7 @@ import HomePage from './pages/HomePage';
 import SearchResultsPage from './pages/SearchResultsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import CrawlPage from './pages/CrawlPage';
+import PageDetailsPage from './pages/PageDetailsPage';
 import './App.css';
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
           <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/crawl" element={<CrawlPage />} />
+          <Route path="/page/:pageId" element={<PageDetailsPage />} />
         </Routes>
       </div>
     </Router>
