@@ -31,6 +31,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ initialQuery = '', onSearch }) =>
           placeholder="Search the web..."
           className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           autoFocus
+          aria-label="Search indexed pages"
         />
         <button
           type="submit"
