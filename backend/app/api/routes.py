@@ -56,6 +56,9 @@ def search(
             limit=limit,
             offset=offset,
             results=[SearchResultItem(**r) for r in results],
+            has_more=offset + len(results) < total,
+            next_offset=offset + limit if offset + len(results) < total else None,
+            total_pages=(total + limit - 1) // limit if total else 0,
         )
     except Exception as exc:
         logger.exception('Search error: %s', exc)

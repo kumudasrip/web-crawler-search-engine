@@ -43,6 +43,9 @@ class SearchResponse(BaseModel):
     limit: int
     offset: int
     results: List[SearchResultItem]
+    has_more: bool = False
+    next_offset: Optional[int] = None
+    total_pages: int = 0
 
     class Config:
         schema_extra = {

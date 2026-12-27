@@ -14,6 +14,9 @@ export interface SearchResponse {
   limit: number;
   offset: number;
   results: SearchResult[];
+  has_more: boolean;
+  next_offset: number | null;
+  total_pages: number;
 }
 
 export interface PageContent {
