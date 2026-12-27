@@ -62,6 +62,8 @@ const AnalyticsDashboard: React.FC = () => {
         { label: 'Pages Crawled (RL)', value: crawlerMetrics.pages_crawled, icon: '🏁' },
       ]
     : [];
+  const chartMetrics = metrics.slice(0, 6);
+  const chartMax = Math.max(...chartMetrics.map((metric) => metric.value), 1);
 
   return (
     <div className="p-6 bg-white rounded-lg shadow-md">
@@ -79,6 +81,33 @@ const AnalyticsDashboard: React.FC = () => {
           </div>
         ))}
       </div>
+      <div className="mt-8 rounded-lg border border-gray-100 p-4" role="img" aria-label="Crawler and search metrics bar chart">
+        <h3 className="mb-4 text-lg font-semibold text-gray-900">Metric overview</h3>
+        <div className="space-y-3">
+          {chartMetrics.map((metric) => (
+            <div key={metric.label} className="grid grid-cols-[8rem_1fr_4rem] items-center gap-3 text-sm">
+              <span className="truncate text-gray-600">{metric.label}</span>
+              <div className="h-3 rounded-full bg-gray-100">
+                <div className="h-3 rounded-full bg-blue-500" style={{ width: `${Math.max(3, (metric.value / chartMax) * 100)}%` }} />
+              </div>
+              <span className="text-right font-medium text-gray-700">{formatNumber(metric.value)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {crawlerMetrics?.popular_queries && crawlerMetrics.popular_queries.length > 0 && (
+        <div className="mt-6 rounded-lg border border-gray-100 p-4">
+          <h3 className="mb-3 text-lg font-semibold text-gray-900">Popular searches</h3>
+          <ol className="space-y-2 text-sm text-gray-700">
+            {crawlerMetrics.popular_queries.map((item, index) => (
+              <li key={`${item.query}-${index}`} className="flex justify-between gap-4">
+                <span>{index + 1}. {item.query}</span>
+                <span className="font-medium text-blue-700">{item.count}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       <div className="mt-4 text-xs text-gray-500 text-right">
         Updated at {new Date().toLocaleTimeString()}
       </div>
