@@ -65,6 +65,9 @@ export interface CrawlStatus {
   crawled_count: number;
   failed_count: number;
   cancel_requested: boolean;
+  queue_job_id: string | null;
+  attempt_count: number;
+  last_error: string | null;
 }
 
 export interface CrawlRequest {

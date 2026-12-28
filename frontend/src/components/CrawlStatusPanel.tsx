@@ -59,6 +59,9 @@ const CrawlStatusPanel: React.FC<CrawlStatusPanelProps> = ({ jobId }) => {
         <div>
           <h2 className="text-xl font-semibold text-gray-900">Crawl job #{jobId}</h2>
           <p className="mt-1 text-sm text-gray-600">{status ? `Status: ${status.status}` : 'Loading status...'}</p>
+          {status && status.attempt_count > 0 && (
+            <p className="mt-1 text-xs text-gray-500">Worker attempt {status.attempt_count}</p>
+          )}
         </div>
         {activeJob && (
           <button
@@ -83,6 +86,7 @@ const CrawlStatusPanel: React.FC<CrawlStatusPanelProps> = ({ jobId }) => {
           <span>Limit: <strong>{status.max_pages}</strong></span>
         </div>
       )}
+      {status?.last_error && <p className="mt-4 text-sm text-red-700" role="alert">{status.last_error}</p>}
       {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
     </section>
   );
