@@ -1,9 +1,20 @@
 from pathlib import Path
 from urllib.parse import urlparse
 
+import pytest
+
 from backend.app.crawler.crawler import Crawler
 from backend.app.crawler.fetcher import FetchResult
+from backend.app.crawler.normalizer import UrlNormalizer
 from backend.app.crawler.robots import RobotsTxtManager
+
+
+@pytest.fixture(autouse=True)
+def bypass_dns_for_mocked_crawls(monkeypatch):
+    monkeypatch.setattr(
+        "backend.app.crawler.crawler.validate_public_url",
+        UrlNormalizer.normalize,
+    )
 
 
 class DummyFetcher:

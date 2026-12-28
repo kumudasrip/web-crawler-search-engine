@@ -5,6 +5,8 @@ from typing import Optional
 
 import requests
 
+from backend.app.security import UnsafeUrlError, validate_public_url
+
 from .normalizer import UrlNormalizer
 
 
@@ -35,16 +37,23 @@ class PageFetcher:
         self.logger = logging.getLogger(__name__)
 
     def fetch(self, url: str) -> FetchResult:
-        normalized_url = UrlNormalizer.normalize(url)
+        try:
+            normalized_url = validate_public_url(url)
+        except UnsafeUrlError as exc:
+            self.logger.warning("Rejected unsafe crawler URL %s: %s", url, exc)
+            return FetchResult(
+                url=url,
+                normalized_url=UrlNormalizer.normalize(url),
+                success=False,
+                content=None,
+                status_code=None,
+                error_message=str(exc),
+            )
         last_error = None
 
         for attempt in range(1, self.max_retries + 2):
             try:
-                response = requests.get(
-                    normalized_url,
-                    timeout=self.timeout,
-                    headers={"User-Agent": self.user_agent},
-                )
+                response = self._get_with_safe_redirects(normalized_url)
                 status_code = response.status_code
 
                 if response.ok:
@@ -99,6 +108,15 @@ class PageFetcher:
                     error_message=error_message,
                 )
 
+            except UnsafeUrlError as exc:
+                return FetchResult(
+                    url=url,
+                    normalized_url=normalized_url,
+                    success=False,
+                    content=None,
+                    status_code=None,
+                    error_message=str(exc),
+                )
             except requests.RequestException as exc:
                 last_error = str(exc)
                 self.logger.warning("Fetch exception for %s: %s", normalized_url, exc)
@@ -114,6 +132,28 @@ class PageFetcher:
             status_code=None,
             error_message=last_error,
         )
+
+    def _get_with_safe_redirects(self, url: str) -> requests.Response:
+        current_url = url
+        for _ in range(4):
+            response = requests.get(
+                current_url,
+                timeout=self.timeout,
+                headers={"User-Agent": self.user_agent},
+                allow_redirects=False,
+            )
+            if response.status_code not in {301, 302, 303, 307, 308}:
+                return response
+
+            location = response.headers.get("Location")
+            if not location:
+                return response
+            next_url = UrlNormalizer.normalize(
+                requests.compat.urljoin(current_url, location)
+            )
+            current_url = validate_public_url(next_url)
+
+        raise UnsafeUrlError("Crawler redirect limit exceeded")
 
     def _sleep_backoff(self, attempt: int) -> None:
         delay = self.backoff_factor * (2 ** (attempt - 1))

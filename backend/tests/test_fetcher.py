@@ -1,8 +1,19 @@
 from unittest.mock import Mock
 
 import requests
+import pytest
 
-from backend.app.crawler.fetcher import PageFetcher, FetchResult
+from backend.app.crawler.fetcher import FetchResult, PageFetcher
+from backend.app.crawler.normalizer import UrlNormalizer
+from backend.app.security.url_safety import validate_public_url
+
+
+@pytest.fixture(autouse=True)
+def bypass_dns_for_mocked_fetches(monkeypatch):
+    monkeypatch.setattr(
+        "backend.app.crawler.fetcher.validate_public_url",
+        UrlNormalizer.normalize,
+    )
 
 
 def test_fetcher_success(monkeypatch):
@@ -63,3 +74,17 @@ def test_fetcher_rejects_oversized_content(monkeypatch):
 
     assert result.success is False
     assert "exceeds 5 bytes" in result.error_message
+
+
+def test_fetcher_rejects_redirect_to_private_network(monkeypatch):
+    response = Mock(status_code=302, headers={"Location": "http://127.0.0.1:8000"})
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)
+    monkeypatch.setattr(
+        "backend.app.crawler.fetcher.validate_public_url",
+        validate_public_url,
+    )
+
+    result = PageFetcher(max_retries=0).fetch("https://8.8.8.8/")
+
+    assert result.success is False
+    assert "blocked" in result.error_message.lower()

@@ -9,6 +9,7 @@ from .parser import PageParser
 from .robots import RobotsTxtManager
 from .types import Page
 from .normalizer import UrlNormalizer
+from backend.app.security import UnsafeUrlError, validate_public_url
 
 StatusCallback = Callable[[str, int, str, Optional[str]], None]
 CancelCheck = Callable[[], bool]
@@ -61,6 +62,13 @@ class Crawler:
             item = queue.popleft()
             url = item["url"]
             depth = item["depth"]
+
+            try:
+                url = validate_public_url(url)
+            except UnsafeUrlError as exc:
+                self.logger.warning("Skipping unsafe crawler URL %s: %s", url, exc)
+                self._notify(on_status, url, depth, "failed", str(exc))
+                continue
 
             if url in visited:
                 continue
