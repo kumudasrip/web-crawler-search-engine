@@ -35,6 +35,7 @@ def test_crawl_job_completes_and_duplicate_delivery_is_a_noop(monkeypatch, worke
     )
     worker_session.add(crawl)
     worker_session.commit()
+    crawl_id = crawl.id
 
     calls = []
 
@@ -50,11 +51,11 @@ def test_crawl_job_completes_and_duplicate_delivery_is_a_noop(monkeypatch, worke
     monkeypatch.setattr(tasks, 'CrawlerService', FakeCrawlerService)
     monkeypatch.setattr(tasks, 'get_current_job', lambda: SimpleNamespace(id='rq-1', retries_left=0))
 
-    result = tasks.crawl_job(crawl.id)
+    result = tasks.crawl_job(crawl_id)
     assert result['status'] == 'completed'
     assert result['attempt_count'] == 1
 
-    duplicate = tasks.crawl_job(crawl.id)
+    duplicate = tasks.crawl_job(crawl_id)
     assert duplicate['idempotent'] is True
     assert calls == [crawl.id]
 
@@ -69,6 +70,7 @@ def test_crawl_job_leaves_retryable_failure_pending(monkeypatch, worker_session)
     )
     worker_session.add(crawl)
     worker_session.commit()
+    crawl_id = crawl.id
 
     class FailingCrawlerService:
         def __init__(self, session, max_depth, max_pages):
@@ -82,9 +84,9 @@ def test_crawl_job_leaves_retryable_failure_pending(monkeypatch, worker_session)
     monkeypatch.setattr(tasks, 'get_current_job', lambda: SimpleNamespace(id='rq-2', retries_left=2))
 
     with pytest.raises(RuntimeError, match='temporary fetch failure'):
-        tasks.crawl_job(crawl.id)
+        tasks.crawl_job(crawl_id)
 
-    persisted = worker_session.query(CrawlJob).filter_by(id=crawl.id).one()
+    persisted = worker_session.query(CrawlJob).filter_by(id=crawl_id).one()
     assert persisted.status == 'pending'
     assert persisted.attempt_count == 1
     assert persisted.last_error == 'temporary fetch failure'
