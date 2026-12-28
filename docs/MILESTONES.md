@@ -101,8 +101,15 @@ job path is stable and is not part of M6's completion criteria.
 
 ## M7 — Quality gates
 
+Status: **completed**
+
 - Add linting, formatting, type checking, frontend tests, backend coverage, and CI enforcement.
 - Keep the main branch green.
+
+The repository now has a reproducible GitHub Actions gate. Backend checks run
+Ruff linting, Ruff formatting, pytest, and coverage with an 80% minimum. Frontend
+checks run Vitest, TypeScript type checking, and the Vite production build. The
+same commands can be run locally before pushing.
 
 ## M8 — Security and production readiness
 

@@ -2,7 +2,7 @@
 
 > A FastAPI + React search engine that crawls permitted websites, stores page content, and ranks results with TF-IDF.
 
-Project status: **M6 completed; M7 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
+Project status: **M7 completed; M8 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
 
 Useful project documentation:
 
@@ -24,6 +24,7 @@ A Python + React application implementing a web crawler, page store, search API,
 - React frontend with crawl creation/progress, page details, search results, pagination, analytics charts, and navigation.
 - Redis/RQ worker support with idempotent task execution, retries, worker health, and a worker start script.
 - Basic analytics endpoint reporting crawled pages, unique URLs, pending URLs, and failed URLs.
+- Automated quality gates for backend lint/format/tests/coverage and frontend tests/type checking/builds.
 
 ## System Architecture
 
@@ -246,6 +247,23 @@ For manual development without Docker, start PostgreSQL and Redis first, then co
    ```bash
    python -m pytest -q backend
    ```
+
+9. Run the full quality gate locally:
+
+   ```bash
+   ruff check backend
+   ruff format --check backend
+   python -m pytest --cov=backend.app --cov-report=term-missing --cov-fail-under=80 -q backend
+   cd frontend
+   npm ci
+   npm test
+   npm run type-check
+   npm run build
+   ```
+
+GitHub Actions runs the same backend and frontend checks on pushes to `main` and
+on pull requests. Ruff currently enforces syntax and import correctness while
+the codebase completes its gradual adoption of stricter style rules.
 
 Database migrations are managed by Alembic. See [backend/migrations/README.md](backend/migrations/README.md) for migration commands.
 

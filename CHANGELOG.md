@@ -28,6 +28,7 @@ All notable changes to this project will be documented here.
 - M4 stable API: `/api/v1` versioning, request IDs, consistent error envelopes, pagination metadata, persisted search analytics, and popular-query metrics.
 - M5 frontend workflow: crawl creation and progress/cancellation UI, page detail views, AND/OR search mode selection, accessible loading and empty states, and analytics visualizations.
 - M6 background workers: asynchronous tracked crawl jobs, idempotent RQ delivery, retry-aware status transitions, worker metadata, and crawler health checks.
+- M7 quality gates: Ruff linting/formatting, 80% backend coverage enforcement, Vitest frontend tests, TypeScript checks, production builds, and CI enforcement.
 
 ## [1.0.0] - 2026-12-26
 
