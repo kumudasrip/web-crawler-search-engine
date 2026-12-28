@@ -171,6 +171,33 @@ def test_crawl_max_depth_validation():
     assert response.status_code == 422  # max_depth is 5
 
 
+def test_crawl_is_queued_for_background_worker(monkeypatch):
+    class FakeQueueJob:
+        id = 'rq-api-test'
+
+    class FakeQueue:
+        def enqueue(self, function_path, crawl_job_id, retry):
+            assert function_path == 'backend.app.worker.tasks.crawl_job'
+            assert isinstance(crawl_job_id, int)
+            assert retry.max == 3
+            return FakeQueueJob()
+
+    monkeypatch.setattr('backend.app.api.routes.get_queue', lambda: FakeQueue())
+    monkeypatch.setattr(
+        'backend.app.api.routes._retry_policy',
+        lambda: type('RetryPolicy', (), {'max': 3})(),
+    )
+    response = client.post(
+        '/api/v1/crawl',
+        json={'seed_urls': ['https://example.com'], 'max_depth': 1, 'max_pages': 5},
+    )
+
+    assert response.status_code == 200
+    assert response.json()['status'] == 'pending'
+    status_response = client.get(f"/api/v1/crawl/status/{response.json()['job_id']}")
+    assert status_response.json()['queue_job_id'] == 'rq-api-test'
+
+
 def test_search_response_schema():
     response = client.get('/api/search?q=test&limit=10&offset=0')
     assert response.status_code == 200

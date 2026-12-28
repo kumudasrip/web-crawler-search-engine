@@ -2,7 +2,6 @@ import logging
 from time import perf_counter
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
-from rq import Retry
 from sqlalchemy.orm import Session
 
 from backend.app.api.schemas import (
@@ -17,10 +16,28 @@ from backend.app.api.schemas import (
 from backend.app.core import get_db
 from backend.app.indexer import IndexerService
 from backend.app.services import SearchService, AnalyticsService
-from backend.app.worker.queue import check_worker_dependencies, get_queue
 
 router = APIRouter(tags=['search'])
 logger = logging.getLogger(__name__)
+
+
+def get_queue(name: str = 'crawler'):
+    """Load the optional Redis/RQ dependency only when a queue is used."""
+    from backend.app.worker.queue import get_queue as queue_factory
+
+    return queue_factory(name)
+
+
+def _retry_policy():
+    from rq import Retry
+
+    return Retry(max=3)
+
+
+def check_worker_dependencies() -> dict[str, str]:
+    from backend.app.worker.queue import check_worker_dependencies as dependency_check
+
+    return dependency_check()
 
 
 @router.get('/search', response_model=SearchResponse)
@@ -152,7 +169,7 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
         queue_job = get_queue().enqueue(
             'backend.app.worker.tasks.crawl_job',
             job.id,
-            retry=Retry(max=3),
+            retry=_retry_policy(),
         )
         job.queue_job_id = queue_job.id
         db.commit()
@@ -192,14 +209,12 @@ def cancel_crawl(job_id: int, db: Session = Depends(get_db)) -> dict:
 def enqueue_urls(seed_urls: list[str], db: Session = Depends(get_db)) -> dict:
     """Enqueue seed URLs into the Redis crawler queue for distributed workers."""
     try:
-        from rq import Retry
-
         q = get_queue()
 
         job_ids = []
         for url in seed_urls:
             # enqueue the worker task by import path so remote workers can execute it
-            job = q.enqueue('backend.app.worker.tasks.crawl_seed_url', url, retry=Retry(max=3))
+            job = q.enqueue('backend.app.worker.tasks.crawl_seed_url', url, retry=_retry_policy())
             job_ids.append(job.id)
 
         return {'enqueued': len(job_ids), 'job_ids': job_ids}

@@ -1,7 +1,11 @@
 import logging
 from datetime import datetime, timezone
 
-from rq import get_current_job
+try:
+    from rq import get_current_job
+except ImportError:  # Redis/RQ is an optional local dependency.
+    def get_current_job():
+        return None
 
 from backend.app.core import SessionLocal
 from backend.app.models.crawl_job import CrawlJob
