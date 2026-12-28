@@ -76,4 +76,7 @@ class AnalyticsService:
             'crawled_count': job.crawled_count,
             'failed_count': job.failed_count,
             'cancel_requested': job.cancel_requested,
+            'queue_job_id': job.queue_job_id,
+            'attempt_count': job.attempt_count,
+            'last_error': job.last_error,
         }

@@ -121,6 +121,9 @@ class CrawlStatusResponse(BaseModel):
     crawled_count: int = 0
     failed_count: int = 0
     cancel_requested: bool = False
+    queue_job_id: Optional[str] = None
+    attempt_count: int = 0
+    last_error: Optional[str] = None
 
     class Config:
         schema_extra = {
@@ -136,6 +139,9 @@ class CrawlStatusResponse(BaseModel):
                 "crawled_count": 40,
                 "failed_count": 5,
                 "cancel_requested": False,
+                "queue_job_id": "rq-job-id",
+                "attempt_count": 1,
+                "last_error": None,
             }
         }
 

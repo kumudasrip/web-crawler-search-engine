@@ -1,8 +1,8 @@
 import logging
-from datetime import datetime, timezone
 from time import perf_counter
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
+from rq import Retry
 from sqlalchemy.orm import Session
 
 from backend.app.api.schemas import (
@@ -16,7 +16,8 @@ from backend.app.api.schemas import (
 )
 from backend.app.core import get_db
 from backend.app.indexer import IndexerService
-from backend.app.services import SearchService, AnalyticsService, CrawlerService
+from backend.app.services import SearchService, AnalyticsService
+from backend.app.worker.queue import check_worker_dependencies, get_queue
 
 router = APIRouter(tags=['search'])
 logger = logging.getLogger(__name__)
@@ -136,13 +137,6 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
     """
     job = None
     try:
-        crawler_service = CrawlerService(
-            db,
-            max_depth=body.max_depth,
-            max_pages=body.max_pages,
-        )
-
-        # Store crawl job metadata
         from backend.app.models.crawl_job import CrawlJob
 
         job = CrawlJob(
@@ -150,31 +144,31 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
             seed_urls=body.seed_urls,
             max_depth=body.max_depth,
             max_pages=body.max_pages,
-            status='running',
-            started_at=datetime.now(timezone.utc),
+            status='pending',
         )
         db.add(job)
         db.commit()
 
-        # Start crawling
-        pages = crawler_service.crawl_and_store(body.seed_urls, job=job)
-
-        job.status = 'cancelled' if job.cancel_requested else 'completed'
-        job.completed_at = datetime.now(timezone.utc)
+        queue_job = get_queue().enqueue(
+            'backend.app.worker.tasks.crawl_job',
+            job.id,
+            retry=Retry(max=3),
+        )
+        job.queue_job_id = queue_job.id
         db.commit()
 
         return CrawlResponseBody(
             job_id=job.id,
-            status='completed',
-            message=f'Crawled {len(pages)} pages',
+            status='pending',
+            message='Crawl queued for background execution',
         )
     except Exception as exc:
         if job is not None:
             job.status = 'failed'
-            job.completed_at = datetime.now(timezone.utc)
+            job.last_error = str(exc)[:2000]
             db.commit()
-        logger.exception('Crawl error: %s', exc)
-        raise HTTPException(status_code=500, detail='Crawl failed') from exc
+        logger.exception('Crawl enqueue error: %s', exc)
+        raise HTTPException(status_code=503, detail='Crawl queue is unavailable') from exc
 
 
 @router.post('/crawl/{job_id}/cancel')
@@ -198,17 +192,14 @@ def cancel_crawl(job_id: int, db: Session = Depends(get_db)) -> dict:
 def enqueue_urls(seed_urls: list[str], db: Session = Depends(get_db)) -> dict:
     """Enqueue seed URLs into the Redis crawler queue for distributed workers."""
     try:
-        from redis import Redis
-        from rq import Queue, Retry
+        from rq import Retry
 
-        redis_url = getattr(__import__('os'), 'environ').get('REDIS_URL', 'redis://localhost:6379/0')
-        conn = Redis.from_url(redis_url)
-        q = Queue('crawler', connection=conn)
+        q = get_queue()
 
         job_ids = []
         for url in seed_urls:
             # enqueue the worker task by import path so remote workers can execute it
-            job = q.enqueue('backend.app.worker.tasks.crawl_job', url, retry=Retry(max=3))
+            job = q.enqueue('backend.app.worker.tasks.crawl_seed_url', url, retry=Retry(max=3))
             job_ids.append(job.id)
 
         return {'enqueued': len(job_ids), 'job_ids': job_ids}
@@ -221,14 +212,10 @@ def enqueue_urls(seed_urls: list[str], db: Session = Depends(get_db)) -> dict:
 def crawler_metrics(db: Session = Depends(get_db)) -> dict:
     """Return crawler-related metrics: queue size, failed jobs, pages crawled, throughput."""
     try:
-        from redis import Redis
-        from rq import Queue
         from rq.registry import FailedJobRegistry
 
-        redis_url = getattr(__import__('os'), 'environ').get('REDIS_URL', 'redis://localhost:6379/0')
-        conn = Redis.from_url(redis_url)
-        q = Queue('crawler', connection=conn)
-        registry = FailedJobRegistry('crawler', connection=conn)
+        q = get_queue()
+        registry = FailedJobRegistry(q.name, connection=q.connection)
 
         analytics_service = AnalyticsService(db)
         core_metrics = analytics_service.get_analytics()
@@ -243,6 +230,7 @@ def crawler_metrics(db: Session = Depends(get_db)) -> dict:
         return {
             'queue_size': queue_size,
             'failed_count': failed_count,
+            'worker': check_worker_dependencies(),
             'pages_crawled': core_metrics.get('pages_crawled', 0),
             'popular_queries': popular,
         }
@@ -251,16 +239,24 @@ def crawler_metrics(db: Session = Depends(get_db)) -> dict:
         raise HTTPException(status_code=500, detail='Failed to fetch crawler metrics') from exc
 
 
+@router.get('/crawler/health')
+def crawler_health() -> dict:
+    """Check whether Redis and the crawler queue are available to workers."""
+    try:
+        return {'status': 'ok', **check_worker_dependencies()}
+    except Exception as exc:
+        logger.warning('Crawler worker health check failed: %s', exc)
+        raise HTTPException(status_code=503, detail='Crawler worker unavailable') from exc
+
+
 @router.get('/crawler/failed')
 def crawler_failed(db: Session = Depends(get_db)) -> dict:
     """List failed jobs from RQ failed job registry (IDs only)."""
     try:
-        from redis import Redis
         from rq.registry import FailedJobRegistry
 
-        redis_url = getattr(__import__('os'), 'environ').get('REDIS_URL', 'redis://localhost:6379/0')
-        conn = Redis.from_url(redis_url)
-        registry = FailedJobRegistry('crawler', connection=conn)
+        q = get_queue()
+        registry = FailedJobRegistry(q.name, connection=q.connection)
         failed = list(registry.get_job_ids())
         return {'failed_job_ids': failed, 'count': len(failed)}
     except Exception as exc:
