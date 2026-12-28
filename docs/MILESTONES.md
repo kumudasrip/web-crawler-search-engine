@@ -113,9 +113,17 @@ same commands can be run locally before pushing.
 
 ## M8 — Security and production readiness
 
+Status: **completed**
+
 - Add authentication for crawl management.
 - Prevent SSRF and private-network crawling.
 - Restrict CORS, add rate limits, secrets handling, backups, monitoring, and security checks.
+
+M8 adds API-key protection for crawl management, fail-closed public URL
+validation with safe redirect handling, request-size limits, security headers,
+restricted CORS, and crawl rate limiting. Secrets are documented through
+environment variables and never committed. Backups, managed-service monitoring,
+HTTPS, and operational deployment runbooks remain part of M9.
 
 ## M9 — Deployment
 

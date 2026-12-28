@@ -67,6 +67,10 @@ robots.txt, applies a per-host delay, and rejects responses larger than
 `CRAWL_MAX_CONTENT_BYTES`. The worker persists pages and updates the search index.
 The job is retried up to three times for worker failures.
 
+Crawl management requires the `X-API-Key` header when `CRAWL_API_KEY` is set.
+Seed URLs are rejected with `422` if they target private/local networks or use
+an unsupported scheme.
+
 ### `GET /api/v1/crawl/status/{job_id}`
 
 Returns the stored crawl job status, seed URLs, configured page limit, timestamps,
@@ -122,8 +126,15 @@ Errors use this envelope:
 ```
 
 - `422`: request validation failed
+- `401`: missing or invalid crawl API key
+- `413`: request body exceeds `MAX_REQUEST_BYTES`
+- `429`: crawl rate limit exceeded; use the `Retry-After` response header
 - `404`: requested page or crawl job does not exist
+- `503`: crawl authentication is missing in a staging/production environment, or the queue is unavailable
 - `500`: the server could not complete the operation
+
+All responses include security headers such as `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer`.
 
 The original `/api/...` paths remain available as a compatibility alias; new clients should use `/api/v1/...`.
 

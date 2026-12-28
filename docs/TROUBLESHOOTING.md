@@ -31,7 +31,8 @@ Confirm that PostgreSQL is running and that `DATABASE_URL` points to an existing
 postgresql://crawler:crawlerpass@localhost:5432/crawler_db
 ```
 
-Docker Compose and migration setup are planned in M1.
+Docker Compose and migrations are available. Run `docker compose up --build` and
+check `docker compose ps` if the API cannot connect.
 
 ## Redis connection errors
 
@@ -47,9 +48,23 @@ VITE_API_URL=http://localhost:8000/api/v1
 
 Restart Vite after changing environment variables.
 
+## A crawl is rejected for safety
+
+M8 blocks localhost, private-network, link-local, metadata, credential-bearing,
+and non-HTTP(S) URLs. Public DNS hosts that cannot be resolved safely are also
+rejected. This is intentional SSRF protection; use a public, permitted website.
+
 ## Crawls are slow or the request times out
 
-The current crawl endpoint is synchronous. Keep `max_pages` small during development. Moving crawl execution to Redis/RQ is milestone M6.
+Crawls run in the background. Check `/api/v1/crawl/status/{job_id}` and
+`/api/v1/crawler/health`. Reduce `max_pages` or increase the configured crawl
+delay only when appropriate.
+
+## Crawl management returns 401, 429, or 503
+
+- `401`: send the configured `X-API-Key` header.
+- `429`: wait for the `Retry-After` duration; the per-client crawl limit was reached.
+- `503`: set `CRAWL_API_KEY` in staging/production and verify Redis/RQ worker health.
 
 ## Search returns no results
 

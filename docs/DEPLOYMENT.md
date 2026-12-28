@@ -22,8 +22,17 @@ The API and worker should use the same application image and environment configu
 - `APP_ENV=production`
 - `LOG_LEVEL`
 - `ALLOWED_ORIGINS`
+- `CRAWL_API_KEY`
+- `CRAWL_RATE_LIMIT` and `CRAWL_RATE_WINDOW_SECONDS`
+- `MAX_REQUEST_BYTES`
+- `CRAWL_MAX_CONTENT_BYTES`
 
 Never commit real credentials. Use the hosting provider's secret manager.
+
+The API fails closed for crawl management when `APP_ENV=production` or
+`staging` and `CRAWL_API_KEY` is missing. Configure the frontend's optional
+`VITE_CRAWL_API_KEY` only for controlled internal deployments; browser-visible
+keys are not a substitute for a real authentication gateway.
 
 ## Planned deployment sequence
 
@@ -38,4 +47,7 @@ Never commit real credentials. Use the hosting provider's secret manager.
 
 ## Current status
 
-Docker Compose and Alembic migration support are implemented in M1 for local development. Production images are now available, but hosting configuration, managed services, backups, monitoring, and operational runbooks remain milestone M9.
+Docker Compose and Alembic migration support are implemented for local
+development. M8 security controls are implemented. Hosting configuration,
+managed services, backups, monitoring, HTTPS, and operational runbooks remain
+milestone M9.

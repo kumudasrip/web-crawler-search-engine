@@ -2,7 +2,7 @@
 
 > A FastAPI + React search engine that crawls permitted websites, stores page content, and ranks results with TF-IDF.
 
-Project status: **M7 completed; M8 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
+Project status: **M8 completed; M9 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
 
 Useful project documentation:
 
@@ -25,6 +25,7 @@ A Python + React application implementing a web crawler, page store, search API,
 - Redis/RQ worker support with idempotent task execution, retries, worker health, and a worker start script.
 - Basic analytics endpoint reporting crawled pages, unique URLs, pending URLs, and failed URLs.
 - Automated quality gates for backend lint/format/tests/coverage and frontend tests/type checking/builds.
+- M8 security controls for crawl authentication, SSRF protection, rate limiting, request limits, CORS, and security headers.
 
 ## System Architecture
 
@@ -271,6 +272,10 @@ Database migrations are managed by Alembic. See [backend/migrations/README.md](b
 
 M2 adds reliable crawl tracking. A crawl persists discovered URLs and their statuses, defaults to the seed domains, respects `robots.txt`, applies `CRAWL_DELAY_SECONDS`, rejects responses over `CRAWL_MAX_CONTENT_BYTES`, records failures, and supports cancellation through the API. The crawl endpoint remains synchronous until M6.
 
+M8 rejects unsafe seed and discovered URLs before network access. Only public
+HTTP(S) hosts are allowed; credentials, localhost, private networks, metadata
+addresses, unsafe redirects, and unresolvable DNS targets are blocked.
+
 ### Search and indexing behavior
 
 M3 loads the persisted index once when the API starts and updates it incrementally as crawled pages are created or changed. Search defaults to AND matching; use `mode=or` with the API for OR matching. Search results include safe highlighted snippets. Run `python -m backend.scripts.benchmark_index --documents 1000` for a repeatable local index/ranking benchmark.
@@ -292,3 +297,11 @@ job ID, attempt count, worker start time, and last error to make failures visibl
 Run the worker with `python -m backend.app.worker.start_worker` or through Docker
 Compose. Use `/api/v1/crawler/health` to confirm that at least one active worker
 is connected.
+
+### Security behavior
+
+Set `CRAWL_API_KEY` for staging or production. The `/crawl`, `/crawl/{job_id}/cancel`,
+and legacy `/crawler/enqueue` endpoints require `X-API-Key` when configured.
+`CRAWL_RATE_LIMIT` and `CRAWL_RATE_WINDOW_SECONDS` protect crawl creation, while
+`MAX_REQUEST_BYTES` limits incoming request bodies. Set explicit `ALLOWED_ORIGINS`
+for deployments instead of relying on the local development default.

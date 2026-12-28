@@ -29,6 +29,7 @@ All notable changes to this project will be documented here.
 - M5 frontend workflow: crawl creation and progress/cancellation UI, page detail views, AND/OR search mode selection, accessible loading and empty states, and analytics visualizations.
 - M6 background workers: asynchronous tracked crawl jobs, idempotent RQ delivery, retry-aware status transitions, worker metadata, and crawler health checks.
 - M7 quality gates: Ruff linting/formatting, 80% backend coverage enforcement, Vitest frontend tests, TypeScript checks, production builds, and CI enforcement.
+- M8 security: API-key protection for crawl management, SSRF/private-network blocking, safe redirect validation, request limits, security headers, restricted CORS, and crawl rate limiting.
 
 ## [1.0.0] - 2026-12-26
 
