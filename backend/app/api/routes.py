@@ -258,7 +258,10 @@ def crawler_metrics(db: Session = Depends(get_db)) -> dict:
 def crawler_health() -> dict:
     """Check whether Redis and the crawler queue are available to workers."""
     try:
-        return {'status': 'ok', **check_worker_dependencies()}
+        details = check_worker_dependencies()
+        if details.get('active_workers', 0) < 1:
+            raise HTTPException(status_code=503, detail='No active crawler worker')
+        return {'status': 'ok', **details}
     except Exception as exc:
         logger.warning('Crawler worker health check failed: %s', exc)
         raise HTTPException(status_code=503, detail='Crawler worker unavailable') from exc

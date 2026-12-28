@@ -1,6 +1,6 @@
 import os
 from redis import Redis
-from rq import Queue
+from rq import Queue, Worker
 
 REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
 
@@ -13,13 +13,15 @@ def get_queue(name: str = 'crawler') -> Queue:
     return Queue(name, connection=conn)
 
 
-def check_worker_dependencies() -> dict[str, str]:
-    """Return the Redis/RQ dependency state used by the worker service."""
+def check_worker_dependencies() -> dict[str, object]:
+    """Return Redis, queue, and active-worker state for health endpoints."""
     connection = get_redis_conn()
     connection.ping()
     queue = get_queue()
+    active_workers = Worker.all(connection=connection)
     return {
         'redis': 'ok',
         'queue': queue.name,
-        'queue_size': str(queue.count),
+        'queue_size': queue.count,
+        'active_workers': len(active_workers),
     }

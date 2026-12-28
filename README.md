@@ -2,7 +2,7 @@
 
 > A FastAPI + React search engine that crawls permitted websites, stores page content, and ranks results with TF-IDF.
 
-Project status: **M5 completed; M6 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
+Project status: **M6 completed; M7 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
 
 Useful project documentation:
 
@@ -16,13 +16,13 @@ A Python + React application implementing a web crawler, page store, search API,
 
 ## Features
 
-- FastAPI backend with search, page retrieval, analytics, crawl control, and Redis queue endpoints.
+- FastAPI backend with search, page retrieval, analytics, asynchronous crawl control, and Redis queue endpoints.
 - Web crawler with HTML fetching, retry/backoff, robots.txt respect, link extraction, and BFS-style depth-limited traversal.
 - URL normalization and deduplication using normalized URLs and SHA-256 hashes.
 - PostgreSQL persistence using SQLAlchemy for pages, URLs, crawl jobs, and page terms.
 - In-memory inverted index and term persistence via `IndexerService`.
 - React frontend with crawl creation/progress, page details, search results, pagination, analytics charts, and navigation.
-- Redis/RQ worker support with task enqueuing and a worker start script.
+- Redis/RQ worker support with idempotent task execution, retries, worker health, and a worker start script.
 - Basic analytics endpoint reporting crawled pages, unique URLs, pending URLs, and failed URLs.
 
 ## System Architecture
@@ -120,7 +120,7 @@ The backend uses SQLAlchemy for database access, BeautifulSoup for HTML parsing,
 ### Redis Workers
 
 - `backend/app/worker/queue.py` creates Redis/RQ queue connections.
-- `backend/app/worker/tasks.py` defines `crawl_job()` for worker execution.
+- `backend/app/worker/tasks.py` defines the tracked, idempotent `crawl_job()` task and a legacy seed compatibility task.
 - `backend/app/worker/start_worker.py` can launch an RQ worker for the `crawler` queue.
 - `backend/app/worker/scheduler.py` contains a recurring enqueue helper, but it is not wired into a running scheduler process by default.
 - The API provides versioned `/api/v1/crawler/enqueue`, `/api/v1/crawler/metrics`, and `/api/v1/crawler/failed` endpoints.
@@ -137,6 +137,7 @@ The backend uses SQLAlchemy for database access, BeautifulSoup for HTML parsing,
 - `POST /api/v1/crawl` — start a crawl job with `seed_urls`, `max_depth`, and `max_pages`.
 - `POST /api/v1/crawler/enqueue` — enqueue seed URLs into Redis/RQ.
 - `GET /api/v1/crawler/metrics` — fetch queue and crawler metrics.
+- `GET /api/v1/crawler/health` — verify Redis, queue, and active worker availability.
 - `GET /api/v1/crawler/failed` — list failed RQ job IDs.
 
 ## Database Schema
@@ -172,7 +173,6 @@ The `docs/POSTGRES_SCHEMA.sql` file is the canonical schema reference for the ac
 
 - `backend/app/worker/scheduler.py` is a scheduler helper but not integrated as a running scheduled process.
 - Phrase and boolean query operators are not implemented yet.
-- Crawl requests still execute synchronously; background crawl and indexing are planned for M6.
 - Authentication, SSRF/private-network protections, and production monitoring are planned for M8.
 
 ## Future Improvements
@@ -263,4 +263,14 @@ M5 adds a complete browser workflow around the stable API: create a crawl from t
 Crawl page, monitor discovered/crawled/failed counts, cancel an active crawl, open
 full page details from a search result, switch between AND and OR matching, and
 review analytics cards and visual summaries. The API still completes crawls inside
-the request until M6 moves that work to background workers.
+the worker; the initial API response is returned as soon as the job is queued.
+
+### Background worker behavior
+
+M6 moves crawl execution and indexing out of the API request. `POST /api/v1/crawl`
+returns a `pending` job immediately, while the frontend polls the status endpoint.
+RQ retries transient worker errors up to three times. Job status includes the RQ
+job ID, attempt count, worker start time, and last error to make failures visible.
+Run the worker with `python -m backend.app.worker.start_worker` or through Docker
+Compose. Use `/api/v1/crawler/health` to confirm that at least one active worker
+is connected.

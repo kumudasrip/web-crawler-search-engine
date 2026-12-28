@@ -82,9 +82,22 @@ long-running crawl and indexing work to Redis/RQ is the next milestone.
 
 ## M6 — Background workers
 
+Status: **completed**
+
 - Move crawling and indexing out of HTTP requests.
 - Make Redis/RQ jobs idempotent, retryable, and observable.
-- Add worker health checks and scheduled crawling only after normal jobs are stable.
+- Add worker health checks.
+
+`POST /api/v1/crawl` now creates a pending database job and returns immediately
+after enqueueing `backend.app.worker.tasks.crawl_job`. The worker owns crawling,
+page persistence, and indexing, and records queue ID, attempt count, timestamps,
+and the last error. Duplicate delivery of completed/cancelled jobs is a no-op;
+temporary failures remain pending for RQ retries and terminal failures become
+failed. `GET /api/v1/crawler/health` verifies Redis, the crawler queue, and an
+active RQ worker.
+
+Recurring scheduling remains intentionally deferred until the normal background
+job path is stable and is not part of M6's completion criteria.
 
 ## M7 — Quality gates
 

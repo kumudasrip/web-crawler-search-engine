@@ -51,7 +51,7 @@ Returns the complete stored page content and crawl metadata. Returns `404` when 
 
 ### `POST /api/v1/crawl`
 
-Starts a crawl request with this JSON body:
+Queues a background crawl job with this JSON body:
 
 ```json
 {
@@ -61,11 +61,17 @@ Starts a crawl request with this JSON body:
 }
 ```
 
-The endpoint is currently synchronous and returns after the crawl finishes. Crawling defaults to the seed domains, respects robots.txt, applies a per-host delay, and rejects responses larger than `CRAWL_MAX_CONTENT_BYTES`. Background execution through Redis/RQ is milestone M6.
+The endpoint creates a tracked job, enqueues it to Redis/RQ, and returns immediately
+with `status: "pending"`. Crawling defaults to the seed domains, respects
+robots.txt, applies a per-host delay, and rejects responses larger than
+`CRAWL_MAX_CONTENT_BYTES`. The worker persists pages and updates the search index.
+The job is retried up to three times for worker failures.
 
 ### `GET /api/v1/crawl/status/{job_id}`
 
-Returns the stored crawl job status, seed URLs, configured page limit, timestamps, discovered URL count, crawled count, failed count, and cancellation state.
+Returns the stored crawl job status, seed URLs, configured page limit, timestamps,
+discovered URL count, crawled count, failed count, cancellation state, RQ job ID,
+attempt count, and the last worker error.
 
 ### `POST /api/v1/crawl/{job_id}/cancel`
 
@@ -86,7 +92,13 @@ Returns page, URL, failed-page, persisted search-query, and distinct-index-term 
 
 ### `GET /api/v1/crawler/metrics`
 
-Returns Redis queue size, failed worker count, pages crawled, and popular queries when Redis is available.
+Returns Redis queue size, failed worker count, active worker details, pages crawled,
+and popular queries when Redis is available.
+
+### `GET /api/v1/crawler/health`
+
+Returns `200` when Redis, the crawler queue, and at least one active RQ worker are
+available. Returns `503` when the worker service is unavailable.
 
 ### `GET /api/v1/crawler/failed`
 

@@ -27,6 +27,7 @@ All notable changes to this project will be documented here.
 - M3 search/indexing: startup index loading, incremental page updates/removals, AND/OR search modes, safe highlighted snippets, and repeatable benchmark coverage.
 - M4 stable API: `/api/v1` versioning, request IDs, consistent error envelopes, pagination metadata, persisted search analytics, and popular-query metrics.
 - M5 frontend workflow: crawl creation and progress/cancellation UI, page detail views, AND/OR search mode selection, accessible loading and empty states, and analytics visualizations.
+- M6 background workers: asynchronous tracked crawl jobs, idempotent RQ delivery, retry-aware status transitions, worker metadata, and crawler health checks.
 
 ## [1.0.0] - 2026-12-26
 
