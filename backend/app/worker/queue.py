@@ -11,3 +11,15 @@ def get_redis_conn() -> Redis:
 def get_queue(name: str = 'crawler') -> Queue:
     conn = get_redis_conn()
     return Queue(name, connection=conn)
+
+
+def check_worker_dependencies() -> dict[str, str]:
+    """Return the Redis/RQ dependency state used by the worker service."""
+    connection = get_redis_conn()
+    connection.ping()
+    queue = get_queue()
+    return {
+        'redis': 'ok',
+        'queue': queue.name,
+        'queue_size': str(queue.count),
+    }
