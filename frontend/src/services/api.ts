@@ -1,8 +1,15 @@
 import { SearchResponse, PageContent, Analytics, CrawlStatus, CrawlRequest, CrawlResponse, CrawlerMetrics, CancelCrawlResponse, SearchMode } from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+const CRAWL_API_KEY = import.meta.env.VITE_CRAWL_API_KEY;
 
 class ApiService {
+  private crawlHeaders(): Record<string, string> {
+    return CRAWL_API_KEY
+      ? { 'Content-Type': 'application/json', 'X-API-Key': CRAWL_API_KEY }
+      : { 'Content-Type': 'application/json' };
+  }
+
   async search(query: string, limit: number = 10, offset: number = 0, mode: SearchMode = 'and'): Promise<SearchResponse> {
     const params = new URLSearchParams({
       q: query,
@@ -78,7 +85,7 @@ class ApiService {
   async startCrawl(request: CrawlRequest): Promise<CrawlResponse> {
     const response = await fetch(`${API_BASE_URL}/crawl`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.crawlHeaders(),
       body: JSON.stringify(request),
     });
 
@@ -92,7 +99,7 @@ class ApiService {
   async cancelCrawl(jobId: number): Promise<CancelCrawlResponse> {
     const response = await fetch(`${API_BASE_URL}/crawl/${jobId}/cancel`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: this.crawlHeaders(),
     });
 
     if (!response.ok) {

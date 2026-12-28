@@ -16,6 +16,7 @@ from backend.app.api.schemas import (
 from backend.app.core import get_db
 from backend.app.indexer import IndexerService
 from backend.app.services import SearchService, AnalyticsService
+from backend.app.security import enforce_crawl_rate_limit, require_crawl_api_key
 
 router = APIRouter(tags=["search"])
 logger = logging.getLogger(__name__)
@@ -149,7 +150,12 @@ def get_crawl_status(job_id: int, db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/crawl", response_model=CrawlResponseBody)
-def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
+def start_crawl(
+    body: CrawlRequestBody,
+    db: Session = Depends(get_db),
+    _auth: None = Depends(require_crawl_api_key),
+    _rate_limit: None = Depends(enforce_crawl_rate_limit),
+) -> dict:
     """
     Start a new crawl job.
 
@@ -195,7 +201,12 @@ def start_crawl(body: CrawlRequestBody, db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/crawl/{job_id}/cancel")
-def cancel_crawl(job_id: int, db: Session = Depends(get_db)) -> dict:
+def cancel_crawl(
+    job_id: int,
+    db: Session = Depends(get_db),
+    _auth: None = Depends(require_crawl_api_key),
+    _rate_limit: None = Depends(enforce_crawl_rate_limit),
+) -> dict:
     """Request cancellation of a running crawl."""
     from backend.app.models.crawl_job import CrawlJob
 
@@ -214,7 +225,12 @@ def cancel_crawl(job_id: int, db: Session = Depends(get_db)) -> dict:
 
 # --- Redis / Worker endpoints -------------------------------------------------
 @router.post("/crawler/enqueue")
-def enqueue_urls(seed_urls: list[str], db: Session = Depends(get_db)) -> dict:
+def enqueue_urls(
+    seed_urls: list[str],
+    db: Session = Depends(get_db),
+    _auth: None = Depends(require_crawl_api_key),
+    _rate_limit: None = Depends(enforce_crawl_rate_limit),
+) -> dict:
     """Enqueue seed URLs into the Redis crawler queue for distributed workers."""
     try:
         q = get_queue()

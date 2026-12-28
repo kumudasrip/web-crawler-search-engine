@@ -36,14 +36,26 @@ allowed_origins = [
     for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",")
     if origin.strip()
 ]
+allowed_methods = [
+    method.strip()
+    for method in os.getenv("ALLOWED_METHODS", "GET,POST,OPTIONS").split(",")
+    if method.strip()
+]
+allowed_headers = [
+    header.strip()
+    for header in os.getenv(
+        "ALLOWED_HEADERS", "Content-Type,X-API-Key,X-Request-ID"
+    ).split(",")
+    if header.strip()
+]
 
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=allowed_methods,
+    allow_headers=allowed_headers,
     expose_headers=["X-Request-ID"],
 )
 
@@ -55,10 +67,26 @@ app.include_router(router, prefix="/api", include_in_schema=False)
 
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next) -> Response:
+    max_request_bytes = int(os.getenv("MAX_REQUEST_BYTES", "1048576"))
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > max_request_bytes:
+        return JSONResponse(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            content={
+                "error": {
+                    "code": "request_too_large",
+                    "message": "Request body is too large",
+                }
+            },
+        )
     request_id = request.headers.get("X-Request-ID") or str(uuid4())
     request.state.request_id = request_id
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     return response
 
 

@@ -38,6 +38,8 @@ def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
 
 
 def test_root():
@@ -195,6 +197,16 @@ def test_crawl_is_queued_for_background_worker(monkeypatch):
     assert response.json()["status"] == "pending"
     status_response = client.get(f"/api/v1/crawl/status/{response.json()['job_id']}")
     assert status_response.json()["queue_job_id"] == "rq-api-test"
+
+
+def test_crawl_api_key_is_required_when_configured(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("CRAWL_API_KEY", "test-key")
+    response = client.post(
+        "/api/v1/crawl",
+        json={"seed_urls": ["https://example.com"], "max_depth": 1, "max_pages": 1},
+    )
+    assert response.status_code == 401
 
 
 def test_search_response_schema():
