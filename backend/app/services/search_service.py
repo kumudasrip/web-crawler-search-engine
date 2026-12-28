@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from backend.app.indexer import IndexerService, TfIdfRanker
 from backend.app.models.page import Page as PageModel
-from backend.app.models.url import Url as UrlModel
 
 
 class SearchService:
@@ -25,7 +24,7 @@ class SearchService:
         query: str,
         limit: int = 10,
         offset: int = 0,
-        mode: str = 'and',
+        mode: str = "and",
     ) -> tuple[List[dict], int]:
         """
         Execute a search query.
@@ -39,10 +38,12 @@ class SearchService:
             Tuple of (results, total_count).
         """
         query_terms = self.indexer_service.tokenizer.tokenize(query.lower())
-        query_terms = self.indexer_service.stop_word_manager.filter_stop_words(query_terms)
+        query_terms = self.indexer_service.stop_word_manager.filter_stop_words(
+            query_terms
+        )
 
         if not query_terms:
-            self.logger.warning('Query has no indexable terms: %s', query)
+            self.logger.warning("Query has no indexable terms: %s", query)
             return [], 0
 
         # Find pages with query terms
@@ -53,7 +54,9 @@ class SearchService:
             return [], 0
 
         # Rank results using TF-IDF and retrieve only the top window needed for pagination
-        ranked = self.ranker.rank_results(query_terms, list(page_ids), top_k=offset + limit)
+        ranked = self.ranker.rank_results(
+            query_terms, list(page_ids), top_k=offset + limit
+        )
 
         # Paginate
         paginated = ranked[offset : offset + limit]
@@ -69,12 +72,12 @@ class SearchService:
             highlighted_snippet = self._highlight_snippet(snippet, query_terms)
             results.append(
                 {
-                    'page_id': page.id,
-                    'title': page.title or 'Untitled',
-                    'url': page.url.url if page.url else 'N/A',
-                    'snippet': snippet,
-                    'highlighted_snippet': highlighted_snippet,
-                    'score': round(score, 4),
+                    "page_id": page.id,
+                    "title": page.title or "Untitled",
+                    "url": page.url.url if page.url else "N/A",
+                    "snippet": snippet,
+                    "highlighted_snippet": highlighted_snippet,
+                    "score": round(score, 4),
                 }
             )
 
@@ -87,15 +90,17 @@ class SearchService:
             return None
 
         return {
-            'page_id': page.id,
-            'title': page.title or 'Untitled',
-            'url': page.url.url if page.url else 'N/A',
-            'content': page.content,
-            'http_status': page.http_status,
-            'crawl_time': page.crawl_time.isoformat() if page.crawl_time else None,
+            "page_id": page.id,
+            "title": page.title or "Untitled",
+            "url": page.url.url if page.url else "N/A",
+            "content": page.content,
+            "http_status": page.http_status,
+            "crawl_time": page.crawl_time.isoformat() if page.crawl_time else None,
         }
 
-    def _generate_snippet(self, content: str, query_terms: List[str], length: int = 150) -> str:
+    def _generate_snippet(
+        self, content: str, query_terms: List[str], length: int = 150
+    ) -> str:
         """Generate a search result snippet highlighting query terms."""
         content_lower = content.lower()
         best_pos = 0
@@ -109,7 +114,7 @@ class SearchService:
 
         snippet = content[best_pos : best_pos + length].strip()
         if len(content) > best_pos + length:
-            snippet += '...'
+            snippet += "..."
 
         return snippet
 
@@ -120,7 +125,7 @@ class SearchService:
             escaped_term = html.escape(term)
             highlighted = re.sub(
                 re.escape(escaped_term),
-                lambda match: f'<mark>{match.group(0)}</mark>',
+                lambda match: f"<mark>{match.group(0)}</mark>",
                 highlighted,
                 flags=re.IGNORECASE,
             )

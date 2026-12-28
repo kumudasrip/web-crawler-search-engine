@@ -48,34 +48,36 @@ class Crawler:
         for raw_url in seed_urls:
             try:
                 normalized = UrlNormalizer.normalize(raw_url)
-                queue.append({'url': normalized, 'depth': 0})
-                self._notify(on_status, normalized, 0, 'pending')
+                queue.append({"url": normalized, "depth": 0})
+                self._notify(on_status, normalized, 0, "pending")
             except ValueError:
-                self.logger.warning('Seed URL was invalid and skipped: %s', raw_url)
+                self.logger.warning("Seed URL was invalid and skipped: %s", raw_url)
 
         while queue and len(results) < self.max_pages:
             if should_cancel and should_cancel():
-                self.logger.info('Crawl cancellation requested')
+                self.logger.info("Crawl cancellation requested")
                 break
 
             item = queue.popleft()
-            url = item['url']
-            depth = item['depth']
+            url = item["url"]
+            depth = item["depth"]
 
             if url in visited:
                 continue
             visited.add(url)
 
             if self.allowed_domains and self._is_external(url):
-                self.logger.debug('Skipping external URL: %s', url)
-                self._notify(on_status, url, depth, 'skipped', 'outside allowed domains')
+                self.logger.debug("Skipping external URL: %s", url)
+                self._notify(
+                    on_status, url, depth, "skipped", "outside allowed domains"
+                )
                 continue
 
-            self._notify(on_status, url, depth, 'in_progress')
+            self._notify(on_status, url, depth, "in_progress")
             self._wait_for_rate_limit(url)
             if not self.robots_manager.can_fetch(url):
-                self.logger.info('Blocked by robots.txt: %s', url)
-                self._notify(on_status, url, depth, 'skipped', 'blocked by robots.txt')
+                self.logger.info("Blocked by robots.txt: %s", url)
+                self._notify(on_status, url, depth, "skipped", "blocked by robots.txt")
                 continue
 
             fetch_result = self.fetcher.fetch(url)
@@ -85,7 +87,7 @@ class Crawler:
                 on_status,
                 url,
                 depth,
-                'crawled' if fetch_result.success else 'failed',
+                "crawled" if fetch_result.success else "failed",
                 fetch_result.error_message,
             )
 
@@ -93,11 +95,13 @@ class Crawler:
                 continue
 
             if depth < self.max_depth:
-                links = self.parser.extract_links(fetch_result.normalized_url, fetch_result.content or '')
+                links = self.parser.extract_links(
+                    fetch_result.normalized_url, fetch_result.content or ""
+                )
                 for link in links:
                     if link not in visited:
-                        queue.append({'url': link, 'depth': depth + 1})
-                        self._notify(on_status, link, depth + 1, 'pending')
+                        queue.append({"url": link, "depth": depth + 1})
+                        self._notify(on_status, link, depth + 1, "pending")
 
         return results
 
@@ -129,8 +133,8 @@ class Crawler:
             return Page(
                 url=fetch_result.url,
                 normalized_url=fetch_result.normalized_url,
-                title='',
-                text='',
+                title="",
+                text="",
                 links=[],
                 status_code=fetch_result.status_code,
                 fetch_success=False,
@@ -139,7 +143,9 @@ class Crawler:
 
         title = self.parser.extract_title(fetch_result.content)
         text = self.parser.extract_text(fetch_result.content)
-        links = self.parser.extract_links(fetch_result.normalized_url, fetch_result.content)
+        links = self.parser.extract_links(
+            fetch_result.normalized_url, fetch_result.content
+        )
 
         return Page(
             url=fetch_result.url,

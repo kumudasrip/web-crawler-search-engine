@@ -1,0 +1,13 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+# The existing codebase is gradually adopting stricter style rules. These
+# baseline rules catch syntax/import regressions without blocking unrelated
+# feature work on legacy stylistic warnings.
+select = ["E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "--strict-markers"

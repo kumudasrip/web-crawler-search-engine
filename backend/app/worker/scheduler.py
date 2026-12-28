@@ -16,7 +16,7 @@ def schedule_recurring_enqueue(function_path: str, cron_seconds: int = 60):
     conn = get_redis_conn()
     scheduler = Scheduler(connection=conn)
     # Avoid duplicate scheduled jobs by id
-    job_id = f'schedule:{function_path}'
+    job_id = f"schedule:{function_path}"
     # schedule to run every cron_seconds
     scheduler.schedule(
         scheduled_time=Scheduler.delayed_time(timedelta(seconds=0)),
@@ -26,10 +26,10 @@ def schedule_recurring_enqueue(function_path: str, cron_seconds: int = 60):
         repeat=None,
         id=job_id,
     )
-    logger.info('Scheduled %s every %s seconds', function_path, cron_seconds)
+    logger.info("Scheduled %s every %s seconds", function_path, cron_seconds)
 
 
-if __name__ == '__main__':
-    fn = os.getenv('SCHEDULE_FUNC', 'backend.app.worker.tasks.crawl_job')
-    secs = int(os.getenv('SCHEDULE_INTERVAL', '60'))
+if __name__ == "__main__":
+    fn = os.getenv("SCHEDULE_FUNC", "backend.app.worker.tasks.crawl_job")
+    secs = int(os.getenv("SCHEDULE_INTERVAL", "60"))
     schedule_recurring_enqueue(fn, secs)

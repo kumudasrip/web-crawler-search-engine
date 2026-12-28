@@ -78,7 +78,9 @@ class TfIdfRanker:
 
         return score
 
-    def rank_results(self, query_terms: List[str], page_ids: List[int], top_k: Optional[int] = None) -> List[tuple[int, float]]:
+    def rank_results(
+        self, query_terms: List[str], page_ids: List[int], top_k: Optional[int] = None
+    ) -> List[tuple[int, float]]:
         """Rank documents for a query and return ordered (page_id, score) pairs."""
         if not query_terms or not page_ids:
             return []

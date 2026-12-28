@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from typing import List, Optional
 from urllib.parse import urlparse
 
-from sqlalchemy import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -33,8 +32,8 @@ class CrawlerService:
         self.logger = logging.getLogger(__name__)
         delay = request_delay_seconds
         if delay is None:
-            delay = float(os.getenv('CRAWL_DELAY_SECONDS', '0.5'))
-        max_content_bytes = int(os.getenv('CRAWL_MAX_CONTENT_BYTES', '5000000'))
+            delay = float(os.getenv("CRAWL_DELAY_SECONDS", "0.5"))
+        max_content_bytes = int(os.getenv("CRAWL_MAX_CONTENT_BYTES", "5000000"))
         self.crawler = Crawler(
             fetcher=PageFetcher(max_content_bytes=max_content_bytes),
             parser=PageParser(),
@@ -45,7 +44,9 @@ class CrawlerService:
             request_delay_seconds=delay,
         )
 
-    def crawl_and_store(self, seed_urls: List[str], job: Optional[CrawlJob] = None) -> List[PageModel]:
+    def crawl_and_store(
+        self, seed_urls: List[str], job: Optional[CrawlJob] = None
+    ) -> List[PageModel]:
         if self.crawler.allowed_domains is None:
             self.crawler.allowed_domains = self._seed_domains(seed_urls)
 
@@ -63,15 +64,17 @@ class CrawlerService:
             if not page.normalized_url:
                 continue
 
-            url_hash = hashlib.sha256(page.normalized_url.encode('utf-8')).hexdigest()
+            url_hash = hashlib.sha256(page.normalized_url.encode("utf-8")).hexdigest()
             url_model = self._get_or_create_url(
                 page.normalized_url,
                 url_hash,
-                status='crawled' if page.fetch_success else 'failed',
+                status="crawled" if page.fetch_success else "failed",
             )
 
             if not url_model:
-                self.logger.warning('Failed to ensure URL record for %s', page.normalized_url)
+                self.logger.warning(
+                    "Failed to ensure URL record for %s", page.normalized_url
+                )
                 continue
 
             page_model = self._create_or_update_page(page, url_model.id, url_hash)
@@ -79,8 +82,8 @@ class CrawlerService:
                 self.db.flush()
                 indexer_service.index_page(
                     page_model.id,
-                    page_model.title or '',
-                    page_model.content or '',
+                    page_model.title or "",
+                    page_model.content or "",
                 )
                 stored_pages.append(page_model)
 
@@ -118,7 +121,7 @@ class CrawlerService:
         if not job:
             return
 
-        url_hash = hashlib.sha256(normalized_url.encode('utf-8')).hexdigest()
+        url_hash = hashlib.sha256(normalized_url.encode("utf-8")).hexdigest()
         url_model = self._get_or_create_url(normalized_url, url_hash, status=status)
         if not url_model:
             return
@@ -137,17 +140,17 @@ class CrawlerService:
         job_url.depth = depth
         job_url.status = status
         job_url.updated_at = now
-        if status == 'in_progress':
+        if status == "in_progress":
             job_url.last_attempt_at = now
             url_model.last_attempt_at = now
-        elif status in {'crawled', 'failed', 'skipped'}:
+        elif status in {"crawled", "failed", "skipped"}:
             job_url.completed_at = now
             job_url.error_message = error_message
             url_model.status = status
-            if status == 'crawled':
+            if status == "crawled":
                 url_model.last_crawled_at = now
                 job.crawled_count += 1
-            elif status == 'failed':
+            elif status == "failed":
                 job_url.retries += 1
                 url_model.retry_count += 1
                 job.failed_count += 1
@@ -161,11 +164,15 @@ class CrawlerService:
         self,
         normalized_url: str,
         url_hash: str,
-        status: str = 'pending',
+        status: str = "pending",
     ) -> Optional[UrlModel]:
-        existing = self.db.query(UrlModel).filter_by(normalized_url=normalized_url).one_or_none()
+        existing = (
+            self.db.query(UrlModel)
+            .filter_by(normalized_url=normalized_url)
+            .one_or_none()
+        )
         if existing:
-            if status in {'pending', 'in_progress', 'crawled', 'skipped', 'failed'}:
+            if status in {"pending", "in_progress", "crawled", "skipped", "failed"}:
                 existing.status = status
             return existing
 
@@ -182,14 +189,24 @@ class CrawlerService:
             return url_model
         except IntegrityError:
             self.db.rollback()
-            return self.db.query(UrlModel).filter_by(normalized_url=normalized_url).one_or_none()
+            return (
+                self.db.query(UrlModel)
+                .filter_by(normalized_url=normalized_url)
+                .one_or_none()
+            )
 
-    def _create_or_update_page(self, page, url_id: int, url_hash: str) -> Optional[PageModel]:
-        content_hash = hashlib.sha256((page.text or '').encode('utf-8')).hexdigest() if page.text else None
+    def _create_or_update_page(
+        self, page, url_id: int, url_hash: str
+    ) -> Optional[PageModel]:
+        content_hash = (
+            hashlib.sha256((page.text or "").encode("utf-8")).hexdigest()
+            if page.text
+            else None
+        )
         existing_page = self.db.query(PageModel).filter_by(url_id=url_id).one_or_none()
 
         if existing_page and existing_page.content_hash == content_hash:
-            self.logger.debug('Skipping unchanged page for %s', page.normalized_url)
+            self.logger.debug("Skipping unchanged page for %s", page.normalized_url)
             return existing_page
 
         if existing_page:
@@ -197,7 +214,7 @@ class CrawlerService:
             existing_page.content = page.text
             existing_page.content_hash = content_hash
             existing_page.http_status = page.status_code
-            existing_page.status = 'crawled' if page.fetch_success else 'failed'
+            existing_page.status = "crawled" if page.fetch_success else "failed"
             self.db.add(existing_page)
             return existing_page
 
@@ -207,7 +224,7 @@ class CrawlerService:
             content=page.text,
             content_hash=content_hash,
             http_status=page.status_code,
-            status='crawled' if page.fetch_success else 'failed',
+            status="crawled" if page.fetch_success else "failed",
         )
         self.db.add(page_model)
         return page_model

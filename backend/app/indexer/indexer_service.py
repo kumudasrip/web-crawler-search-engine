@@ -44,7 +44,7 @@ class IndexerService:
         filtered_tokens = self.stop_word_manager.filter_stop_words(tokens)
 
         if not filtered_tokens:
-            self.logger.debug('No indexable terms for page %d', page_id)
+            self.logger.debug("No indexable terms for page %d", page_id)
             self.remove_page(page_id)
             return
 
@@ -99,7 +99,7 @@ class IndexerService:
                 if not page.content:
                     continue
 
-                if getattr(page, 'terms', None):
+                if getattr(page, "terms", None):
                     tokens = []
                     for page_term in page.terms:
                         tokens.extend([page_term.term] * page_term.frequency)
@@ -115,7 +115,11 @@ class IndexerService:
             self.index = rebuilt_index
             self.__class__._loaded = True
 
-        self.logger.info('Loaded index with %d documents and %d unique terms', self.index.document_count(), self.index.size())
+        self.logger.info(
+            "Loaded index with %d documents and %d unique terms",
+            self.index.document_count(),
+            self.index.size(),
+        )
 
     @classmethod
     def reset_shared_index(cls) -> None:
@@ -129,10 +133,10 @@ class IndexerService:
         self.ensure_loaded()
         return self.__class__._shared_index
 
-    def search(self, query_terms: List[str], mode: str = 'and') -> List[int]:
+    def search(self, query_terms: List[str], mode: str = "and") -> List[int]:
         """Search for pages matching query terms using AND or OR semantics."""
         self.ensure_loaded()
         filtered = self.stop_word_manager.filter_stop_words(query_terms)
-        if mode == 'or':
+        if mode == "or":
             return list(self.index.search_or(filtered))
         return list(self.index.search(filtered))

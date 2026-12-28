@@ -15,9 +15,9 @@ target_metadata = Base.metadata
 
 
 def get_database_url() -> str:
-    database_url = os.getenv('DATABASE_URL')
+    database_url = os.getenv("DATABASE_URL")
     if not database_url:
-        raise RuntimeError('DATABASE_URL must be set before running migrations')
+        raise RuntimeError("DATABASE_URL must be set before running migrations")
     return database_url
 
 
@@ -26,7 +26,7 @@ def run_migrations_offline() -> None:
         url=get_database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
-        dialect_opts={'paramstyle': 'named'},
+        dialect_opts={"paramstyle": "named"},
     )
 
     with context.begin_transaction():
@@ -35,10 +35,10 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     configuration = config.get_section(config.config_ini_section) or {}
-    configuration['sqlalchemy.url'] = get_database_url()
+    configuration["sqlalchemy.url"] = get_database_url()
     connectable = engine_from_config(
         configuration,
-        prefix='sqlalchemy.',
+        prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
 

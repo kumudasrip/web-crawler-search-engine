@@ -147,7 +147,9 @@ class CrawlStatusResponse(BaseModel):
 
 
 class CrawlRequestBody(BaseModel):
-    seed_urls: List[str] = Field(..., min_items=1, max_items=10, description="Starting URLs")
+    seed_urls: List[str] = Field(
+        ..., min_items=1, max_items=10, description="Starting URLs"
+    )
     max_depth: int = Field(default=2, ge=1, le=5, description="Crawl depth")
     max_pages: int = Field(default=100, ge=1, le=1000, description="Max pages to crawl")
 

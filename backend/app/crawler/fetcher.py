@@ -24,7 +24,7 @@ class PageFetcher:
         timeout: int = 10,
         max_retries: int = 2,
         backoff_factor: float = 0.5,
-        user_agent: str = 'web-crawler-search-engine',
+        user_agent: str = "web-crawler-search-engine",
         max_content_bytes: int = 5_000_000,
     ):
         self.timeout = timeout
@@ -43,20 +43,24 @@ class PageFetcher:
                 response = requests.get(
                     normalized_url,
                     timeout=self.timeout,
-                    headers={'User-Agent': self.user_agent},
+                    headers={"User-Agent": self.user_agent},
                 )
                 status_code = response.status_code
 
                 if response.ok:
-                    raw_content = getattr(response, 'content', None)
+                    raw_content = getattr(response, "content", None)
                     if isinstance(raw_content, (bytes, bytearray)):
                         content_size = len(raw_content)
                     else:
-                        content_size = len(response.text.encode('utf-8'))
+                        content_size = len(response.text.encode("utf-8"))
 
                     if content_size > self.max_content_bytes:
-                        error_message = f'content exceeds {self.max_content_bytes} bytes'
-                        self.logger.warning('Fetch rejected %s: %s', normalized_url, error_message)
+                        error_message = (
+                            f"content exceeds {self.max_content_bytes} bytes"
+                        )
+                        self.logger.warning(
+                            "Fetch rejected %s: %s", normalized_url, error_message
+                        )
                         return FetchResult(
                             url=url,
                             normalized_url=normalized_url,
@@ -74,8 +78,13 @@ class PageFetcher:
                         status_code=status_code,
                     )
 
-                error_message = f'HTTP {status_code}'
-                self.logger.warning('Fetch failed %s (%s): %s', normalized_url, status_code, error_message)
+                error_message = f"HTTP {status_code}"
+                self.logger.warning(
+                    "Fetch failed %s (%s): %s",
+                    normalized_url,
+                    status_code,
+                    error_message,
+                )
 
                 if attempt <= self.max_retries and status_code >= 500:
                     self._sleep_backoff(attempt)
@@ -92,7 +101,7 @@ class PageFetcher:
 
             except requests.RequestException as exc:
                 last_error = str(exc)
-                self.logger.warning('Fetch exception for %s: %s', normalized_url, exc)
+                self.logger.warning("Fetch exception for %s: %s", normalized_url, exc)
                 if attempt <= self.max_retries:
                     self._sleep_backoff(attempt)
                     continue
@@ -108,5 +117,5 @@ class PageFetcher:
 
     def _sleep_backoff(self, attempt: int) -> None:
         delay = self.backoff_factor * (2 ** (attempt - 1))
-        self.logger.debug('Retrying after %.1f seconds', delay)
+        self.logger.debug("Retrying after %.1f seconds", delay)
         time.sleep(delay)

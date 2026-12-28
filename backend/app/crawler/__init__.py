@@ -6,11 +6,11 @@ from .normalizer import UrlNormalizer
 from .types import Page
 
 __all__ = [
-    'Crawler',
-    'PageFetcher',
-    'FetchResult',
-    'PageParser',
-    'RobotsTxtManager',
-    'UrlNormalizer',
-    'Page',
+    "Crawler",
+    "PageFetcher",
+    "FetchResult",
+    "PageParser",
+    "RobotsTxtManager",
+    "UrlNormalizer",
+    "Page",
 ]

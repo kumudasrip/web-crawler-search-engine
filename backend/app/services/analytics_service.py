@@ -20,21 +20,21 @@ class AnalyticsService:
 
     def get_analytics(self) -> dict:
         """Get overall crawler and search analytics."""
-        pages_crawled = self.db.query(PageModel).filter_by(status='crawled').count()
+        pages_crawled = self.db.query(PageModel).filter_by(status="crawled").count()
         unique_urls = self.db.query(UrlModel).count()
-        pending_urls = self.db.query(UrlModel).filter_by(status='pending').count()
-        failed_urls = self.db.query(PageModel).filter_by(status='failed').count()
+        pending_urls = self.db.query(UrlModel).filter_by(status="pending").count()
+        failed_urls = self.db.query(PageModel).filter_by(status="failed").count()
 
         search_queries = self.db.query(SearchAnalytics).count()
         index_size = self.db.query(PageTerm.term).distinct().count()
 
         return {
-            'pages_crawled': pages_crawled,
-            'unique_urls': unique_urls,
-            'pending_urls': pending_urls,
-            'failed_urls': failed_urls,
-            'search_queries': search_queries,
-            'index_size': index_size,
+            "pages_crawled": pages_crawled,
+            "unique_urls": unique_urls,
+            "pending_urls": pending_urls,
+            "failed_urls": failed_urls,
+            "search_queries": search_queries,
+            "index_size": index_size,
         }
 
     def record_search(self, query: str, result_count: int, latency_ms: int) -> None:
@@ -50,13 +50,17 @@ class AnalyticsService:
 
     def get_popular_queries(self, limit: int = 5) -> List[dict]:
         rows = (
-            self.db.query(SearchAnalytics.query, func.count(SearchAnalytics.id).label('count'))
+            self.db.query(
+                SearchAnalytics.query, func.count(SearchAnalytics.id).label("count")
+            )
             .group_by(SearchAnalytics.query)
-            .order_by(func.count(SearchAnalytics.id).desc(), SearchAnalytics.query.asc())
+            .order_by(
+                func.count(SearchAnalytics.id).desc(), SearchAnalytics.query.asc()
+            )
             .limit(limit)
             .all()
         )
-        return [{'query': query, 'count': count} for query, count in rows]
+        return [{"query": query, "count": count} for query, count in rows]
 
     def get_crawl_job_status(self, job_id: int) -> Optional[dict]:
         """Get status of a specific crawl job."""
@@ -65,18 +69,18 @@ class AnalyticsService:
             return None
 
         return {
-            'job_id': job.id,
-            'status': job.status,
-            'seed_urls': job.seed_urls or [],
-            'pages_crawled': job.crawled_count,
-            'max_pages': job.max_pages,
-            'started_at': job.started_at.isoformat() if job.started_at else None,
-            'completed_at': job.completed_at.isoformat() if job.completed_at else None,
-            'discovered_count': job.discovered_count,
-            'crawled_count': job.crawled_count,
-            'failed_count': job.failed_count,
-            'cancel_requested': job.cancel_requested,
-            'queue_job_id': job.queue_job_id,
-            'attempt_count': job.attempt_count,
-            'last_error': job.last_error,
+            "job_id": job.id,
+            "status": job.status,
+            "seed_urls": job.seed_urls or [],
+            "pages_crawled": job.crawled_count,
+            "max_pages": job.max_pages,
+            "started_at": job.started_at.isoformat() if job.started_at else None,
+            "completed_at": job.completed_at.isoformat() if job.completed_at else None,
+            "discovered_count": job.discovered_count,
+            "crawled_count": job.crawled_count,
+            "failed_count": job.failed_count,
+            "cancel_requested": job.cancel_requested,
+            "queue_job_id": job.queue_job_id,
+            "attempt_count": job.attempt_count,
+            "last_error": job.last_error,
         }
