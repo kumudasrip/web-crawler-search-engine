@@ -39,3 +39,8 @@ def test_validate_public_url_accepts_public_ip():
         validate_public_url("https://8.8.8.8/path", resolve=False)
         == "https://8.8.8.8/path"
     )
+
+
+def test_validate_public_url_rejects_invalid_port():
+    with pytest.raises(UnsafeUrlError, match="invalid port"):
+        validate_public_url("https://example.com:99999/", resolve=False)

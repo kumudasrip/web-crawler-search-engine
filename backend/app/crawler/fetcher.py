@@ -43,7 +43,7 @@ class PageFetcher:
             self.logger.warning("Rejected unsafe crawler URL %s: %s", url, exc)
             return FetchResult(
                 url=url,
-                normalized_url=UrlNormalizer.normalize(url),
+                normalized_url=url,
                 success=False,
                 content=None,
                 status_code=None,

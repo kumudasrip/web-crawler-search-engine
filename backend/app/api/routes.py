@@ -16,7 +16,12 @@ from backend.app.api.schemas import (
 from backend.app.core import get_db
 from backend.app.indexer import IndexerService
 from backend.app.services import SearchService, AnalyticsService
-from backend.app.security import enforce_crawl_rate_limit, require_crawl_api_key
+from backend.app.security import (
+    UnsafeUrlError,
+    enforce_crawl_rate_limit,
+    require_crawl_api_key,
+    validate_public_url,
+)
 
 router = APIRouter(tags=["search"])
 logger = logging.getLogger(__name__)
@@ -162,13 +167,20 @@ def start_crawl(
     Accepts seed URLs, crawl depth, and max pages.
     Returns job ID and status.
     """
+    try:
+        safe_seed_urls = [
+            validate_public_url(seed_url, resolve=False) for seed_url in body.seed_urls
+        ]
+    except UnsafeUrlError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     job = None
     try:
         from backend.app.models.crawl_job import CrawlJob
 
         job = CrawlJob(
             name=f"crawl_{db.query(CrawlJob).count() + 1}",
-            seed_urls=body.seed_urls,
+            seed_urls=safe_seed_urls,
             max_depth=body.max_depth,
             max_pages=body.max_pages,
             status="pending",

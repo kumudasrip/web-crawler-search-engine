@@ -209,6 +209,14 @@ def test_crawl_api_key_is_required_when_configured(monkeypatch):
     assert response.status_code == 401
 
 
+def test_crawl_rejects_private_seed_before_queueing():
+    response = client.post(
+        "/api/v1/crawl",
+        json={"seed_urls": ["http://127.0.0.1:8000"], "max_depth": 1, "max_pages": 1},
+    )
+    assert response.status_code == 422
+
+
 def test_search_response_schema():
     response = client.get("/api/search?q=test&limit=10&offset=0")
     assert response.status_code == 200

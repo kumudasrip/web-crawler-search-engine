@@ -83,6 +83,11 @@ def validate_public_url(url: str, *, resolve: bool = True) -> str:
         raise UnsafeUrlError(f"Crawler host is blocked: {hostname}")
 
     try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise UnsafeUrlError("Crawler URL contains an invalid port") from exc
+
+    try:
         ip = ipaddress.ip_address(hostname)
     except ValueError:
         ip = None
@@ -91,7 +96,6 @@ def validate_public_url(url: str, *, resolve: bool = True) -> str:
         if not _is_public_address(str(ip)):
             raise UnsafeUrlError(f"Crawler IP address is blocked: {hostname}")
     elif resolve:
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
         _resolved_addresses(hostname, port)
 
     return normalized
