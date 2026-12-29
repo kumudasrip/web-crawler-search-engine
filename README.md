@@ -2,7 +2,7 @@
 
 > A FastAPI + React search engine that crawls permitted websites, stores page content, and ranks results with TF-IDF.
 
-Project status: **M8 completed; M9 is next**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
+Project status: **M9 completed**. The implementation is being completed milestone by milestone. See [docs/MILESTONES.md](docs/MILESTONES.md) for the delivery plan and current limitations.
 
 Useful project documentation:
 
@@ -26,6 +26,7 @@ A Python + React application implementing a web crawler, page store, search API,
 - Basic analytics endpoint reporting crawled pages, unique URLs, pending URLs, and failed URLs.
 - Automated quality gates for backend lint/format/tests/coverage and frontend tests/type checking/builds.
 - M8 security controls for crawl authentication, SSRF protection, rate limiting, request limits, CORS, and security headers.
+- M9 production Compose deployment, secret-based configuration, health checks, backup/rollback runbooks, and tagged container image publishing.
 
 ## System Architecture
 

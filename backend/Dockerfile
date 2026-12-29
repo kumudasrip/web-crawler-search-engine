@@ -9,7 +9,10 @@ COPY backend/requirements.txt backend/requirements-redis.txt /app/backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt -r backend/requirements-redis.txt
 
 COPY alembic.ini /app/alembic.ini
-COPY backend /app/backend
+RUN useradd --create-home --uid 10001 appuser
+COPY --chown=appuser:appuser backend /app/backend
+
+USER appuser
 
 EXPOSE 8000
 

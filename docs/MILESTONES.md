@@ -127,9 +127,16 @@ HTTPS, and operational deployment runbooks remain part of M9.
 
 ## M9 — Deployment
 
+Status: **completed**
+
 - Build production images.
 - Deploy frontend, API, worker, PostgreSQL, and Redis.
 - Document migrations, health checks, rollback, backups, and operational support.
+
+Production Compose, secret-based configuration, non-root API/worker images,
+health checks, a deployment script, backup/rollback runbooks, and tagged GHCR
+image publishing are implemented. Public cloud rollout is intentionally manual
+because it requires provider credentials, DNS, TLS, and managed-service choices.
 
 ## Definition of done
 

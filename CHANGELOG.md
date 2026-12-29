@@ -30,6 +30,7 @@ All notable changes to this project will be documented here.
 - M6 background workers: asynchronous tracked crawl jobs, idempotent RQ delivery, retry-aware status transitions, worker metadata, and crawler health checks.
 - M7 quality gates: Ruff linting/formatting, 80% backend coverage enforcement, Vitest frontend tests, TypeScript checks, production builds, and CI enforcement.
 - M8 security: API-key protection for crawl management, SSRF/private-network blocking, safe redirect validation, request limits, security headers, restricted CORS, and crawl rate limiting.
+- M9 deployment: production Compose stack, non-root runtime images, required-secret configuration, deployment script, operational runbooks, and GHCR release workflow.
 
 ## [1.0.0] - 2026-12-26
 
