@@ -100,7 +100,6 @@ services:
         VITE_CRAWL_API_KEY: ${VITE_CRAWL_API_KEY:-}
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
-    cap_drop: [ALL]
     ports:
       - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-3000}:80"
     depends_on:
